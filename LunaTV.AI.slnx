@@ -2,4 +2,8 @@
   <Folder Name="/src/">
     <Project Path="src/LunaTV.AI/LunaTV.AI.csproj" />
   </Folder>
+  <Folder Name="/src/LibMPV/">
+    <Project Path="src/LibMPV/LibMpv.Avalonia/LibMpv.Avalonia.csproj" />
+    <Project Path="src/LibMPV/LibMpv/LibMpv.csproj" />
+  </Folder>
 </Solution>

@@ -11,7 +11,7 @@
         <!-- 应用版本的唯一来源：界面从程序集读，发版只改这一处 -->
         <Version>0.0.1</Version>
     </PropertyGroup>
-
+    
     <!--
       Native AOT 是可选的发布模式：dotnet publish ... -p:PublishAot=true
       默认 JIT 构建 / 测试不进入这一组，行为完全不变。

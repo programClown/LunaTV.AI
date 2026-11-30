@@ -1,0 +1,51 @@
+﻿<Window
+    WindowStartupLocation="CenterScreen"
+    WindowState="Maximized"
+    d:DesignHeight="450"
+    d:DesignWidth="1000"
+    mc:Ignorable="d"
+    x:Class="LunaTV.AI.Views.MpvPlayerWindow"
+    x:DataType="vm:MpvPlayerWindowModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mpv="clr-namespace:HanumanInstitute.LibMpv.Avalonia;assembly=Luna.LibMpv.Avalonia"
+    xmlns:vm="using:LunaTV.AI.ViewModels"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <mpv:MpvView MpvContext="{Binding Mpv}" Renderer="OpenGl" />
+    <!-- <Grid ColumnDefinitions="*" RowDefinitions="*,Auto"> -->
+    <!--     <mpv:MpvView MpvContext="{Binding Mpv}" Renderer="{Binding Renderer}" /> -->
+    <!--    -->
+    <!--  <Grid  -->
+    <!--  ColumnDefinitions="Auto,*,Auto"  -->
+    <!--  Grid.Row="1"  -->
+    <!--  HorizontalAlignment="Stretch">  -->
+    <!--  <ComboBox  -->
+    <!--  Grid.Column="0"  -->
+    <!--  ItemsSource="{Binding RendererOptions}"  -->
+    <!--  Margin="5"  -->
+    <!--  SelectedItem="{Binding Renderer}" />  -->
+    <!--  <TextBox  -->
+    <!--  Grid.Column="1"  -->
+    <!--  HorizontalAlignment="Stretch"  -->
+    <!--  Margin="5"  -->
+    <!--  Text="{Binding MediaUrl, Mode=TwoWay}"  -->
+    <!--  x:Name="UrlTextBox" />  -->
+    <!--  <StackPanel  -->
+    <!--  Grid.Column="2"  -->
+    <!--  Margin="5"  -->
+    <!--  Orientation="Horizontal"  -->
+    <!--  Spacing="5">  -->
+    <!--             <Button Command="{Binding Play}" Content="Load" /> -->
+    <!--             <Button Command="{Binding ToggleOverlay}" Content="{Binding OverlayButtonText}" /> -->
+    <!--             <Button Command="{Binding Pause}" Content="Pause / Resume" /> -->
+    <!--             <Button Command="{Binding Stop}" Content="Stop" /> -->
+    <!--             <Button Command="{Binding FrameStepBack}" Content="&lt;| Frame" /> -->
+    <!--             <Button Command="{Binding FrameStepForward}" Content="Frame |&gt;" /> -->
+    <!--         </StackPanel> -->
+    <!--     </Grid> -->
+    <!-- </Grid> -->
+
+
+</Window>

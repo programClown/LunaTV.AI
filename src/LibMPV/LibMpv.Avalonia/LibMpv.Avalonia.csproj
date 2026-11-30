@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <LangVersion>default</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <AssemblyName>Luna.LibMpv.Avalonia</AssemblyName>
+        <RootNamespace>Luna.LibMpv.Avalonia</RootNamespace>
+		<RuntimeIdentifiers>win-x64;linux-x64;osx-x64;osx-arm64</RuntimeIdentifiers>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia" />
+        <PackageReference Include="ReactiveUI.Avalonia.Reactive" />
+    </ItemGroup>
+
+    <PropertyGroup Condition="'$(RuntimeIdentifier)' == ''">
+        <_OSArch>$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)</_OSArch>
+        <RuntimeIdentifier Condition="$([MSBuild]::IsOSPlatform('Windows')) And '$(_OSArch)' == 'X64'">win-x64</RuntimeIdentifier>
+        <RuntimeIdentifier Condition="$([MSBuild]::IsOSPlatform('OSX')) And '$(_OSArch)' == 'X64'">osx-x64</RuntimeIdentifier>
+        <RuntimeIdentifier Condition="$([MSBuild]::IsOSPlatform('OSX')) And '$(_OSArch)' == 'Arm64'">osx-arm64</RuntimeIdentifier>
+    </PropertyGroup>
+    
+	<ItemGroup Condition="'$(RuntimeIdentifier)'=='win-x64' or '$(RuntimeIdentifier)'==''">
+        <Content Include="win-x64\**">
+            <Link>%(Filename)%(Extension)</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
+    </ItemGroup>
+    <ItemGroup Condition="'$(RuntimeIdentifier)'=='osx-arm64'">
+        <Content Include="osx-arm64\**">
+            <Link>%(Filename)%(Extension)</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
+    </ItemGroup>
+    <ItemGroup Condition="'$(RuntimeIdentifier)'=='osx-x64'">
+        <Content Include="osx-x64\**">
+            <Link>%(Filename)%(Extension)</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        </Content>
+    </ItemGroup>
+	
+    <ItemGroup>
+        <ProjectReference Include="..\LibMpv\LibMpv.csproj"/>
+    </ItemGroup>
+</Project>

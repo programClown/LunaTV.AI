@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+        <LangVersion>default</LangVersion>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+        <AssemblyName>Luna.LibMpv</AssemblyName>
+        <RootNamespace>Luna.LibMpv</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="ConfigureAwait.Fody" />
+        <PackageReference Include="HanumanInstitute.Validators" />
+    </ItemGroup>
+
+    <!--
+      Core\ 是 libmpv 的托管互操作层源码（Structs/Enums/Delegates/MpvApi），
+      由本项目直接编译。它内部另有一个独立工程 LibMpv.Client.csproj，其 obj\bin
+      里生成的文件（AssemblyInfo 等）会被父项目默认的 **\*.cs 通配一并编译，
+      导致 CS0579「特性重复」。因此只排除 Core 的编译产物与工程文件，保留源码。
+    -->
+    <ItemGroup>
+        <Compile Remove="Core\obj\**" />
+        <Compile Remove="Core\bin\**" />
+        <None Remove="Core\obj\**" />
+        <None Remove="Core\bin\**" />
+        <EmbeddedResource Remove="Core\obj\**" />
+        <EmbeddedResource Remove="Core\bin\**" />
+        <Content Remove="Core\obj\**" />
+        <Content Remove="Core\bin\**" />
+    </ItemGroup>
+
+	
+</Project>

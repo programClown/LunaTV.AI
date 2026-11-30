@@ -1,6 +1,8 @@
 ﻿using Avalonia;
 using System;
+#if DEBUG
 using Spyglass.Agent;
+#endif
 using TKCode.Arc;
 using TKCode.Arc.Fonts;
 
@@ -27,6 +29,6 @@ class Program
             .WithArcPixelFonts()
             .UseArc(arc => 
                 arc.UseArcControls()
-                    .WithTheme(t => t.Appearance(ArcAppearance.Dark).Accent(ArcAccentPreset.Neutral)))
+                    .WithTheme(t => t.Appearance(ArcAppearance.System).Accent(ArcAccentPreset.Neutral)))
             .LogToTrace();
 }
