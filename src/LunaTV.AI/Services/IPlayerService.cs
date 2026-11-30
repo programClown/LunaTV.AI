@@ -5,8 +5,8 @@ namespace LunaTV.AI.Services;
 
 public interface IPlayerService
 {
-    /// <summary>把片源交给外部播放器。</summary>
-    Task<PlayResult> PlayAsync(Movie movie, AppConfig config);
+    /// <summary>把片源交给播放器；startSeconds 用于续播。</summary>
+    Task<PlayResult> PlayAsync(Movie movie, AppConfig config, double startSeconds = 0);
 
     /// <summary>当前播放方式的说明文案。</summary>
     string Describe(AppConfig config);
@@ -27,7 +27,7 @@ public sealed class ExternalPlayerService : IPlayerService
         return File.Exists(config.PlayerPath) ? name : $"{name}（路径不存在）";
     }
 
-    public Task<PlayResult> PlayAsync(Movie movie, AppConfig config)
+    public Task<PlayResult> PlayAsync(Movie movie, AppConfig config, double startSeconds = 0)
     {
         var url = movie.PlayUrl?.Trim() ?? string.Empty;
         if (url.Length == 0)

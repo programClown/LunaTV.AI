@@ -23,7 +23,7 @@
     </PropertyGroup>
     
 	<ItemGroup Condition="'$(RuntimeIdentifier)'=='win-x64' or '$(RuntimeIdentifier)'==''">
-        <Content Include="win-x64\**">
+        <Content Include="win-x64\**" Exclude="win-x64\*.zip">
             <Link>%(Filename)%(Extension)</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </Content>

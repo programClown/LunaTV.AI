@@ -12,8 +12,8 @@ public sealed class DemoMovieSource : IMovieSource
 
     private static readonly List<Movie> All =
     [
-        new() { Id = "demo-1", Title = "星际穿越", Year = 2014, Rating = 9.4, Genre = "科幻", Director = "克里斯托弗·诺兰", Duration = 169, Description = "一支探险队穿越虫洞，为人类寻找新的家园。" },
-        new() { Id = "demo-2", Title = "盗梦空间", Year = 2010, Rating = 9.3, Genre = "科幻", Director = "克里斯托弗·诺兰", Duration = 148, Description = "潜入他人梦境的盗贼，接下最后一次不可能的任务。" },
+        new() { Id = "demo-0", Title = "在线片段 · HLS 测试", Year = 2025, Rating = 9.9, Genre = "测试", Director = "Luna", Duration = 269, Description = "内置的在线 HLS 样例片源，点击即可验证「检索 → 播放 → 进度落库」整条链路。", Source = "在线 HLS 示例", PlayUrl = "https://vod.360zyx.vip/20250708/7T2xjBRd/index.m3u8" },
+        new() { Id = "demo-1", Title = "星际穿越", Year = 2014, Rating = 9.4, Genre = "科幻", Director = "克里斯托弗·诺兰", Duration = 169, Description = "一支探险队穿越虫洞，为人类寻找新的家园。" },        new() { Id = "demo-2", Title = "盗梦空间", Year = 2010, Rating = 9.3, Genre = "科幻", Director = "克里斯托弗·诺兰", Duration = 148, Description = "潜入他人梦境的盗贼，接下最后一次不可能的任务。" },
         new() { Id = "demo-3", Title = "流浪地球2", Year = 2023, Rating = 8.3, Genre = "科幻", Director = "郭帆", Duration = 173, Description = "太阳即将毁灭，人类启动流浪地球计划。" },
         new() { Id = "demo-4", Title = "肖申克的救赎", Year = 1994, Rating = 9.7, Genre = "剧情", Director = "弗兰克·德拉邦特", Duration = 142, Description = "蒙冤入狱的银行家，用二十年换来自由。" },
         new() { Id = "demo-5", Title = "千与千寻", Year = 2001, Rating = 9.4, Genre = "动画", Director = "宫崎骏", Duration = 125, Description = "少女误入神灵世界，在汤屋中学会长大。" },

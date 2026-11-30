@@ -812,37 +812,47 @@
                                     Text="行为" />
                                 <Grid
                                     ColumnDefinitions="*,Auto"
-                                    RowDefinitions="Auto,Auto,Auto"
+                                    RowDefinitions="Auto,Auto,Auto,Auto"
                                     RowSpacing="4">
                                     <TextBlock
                                         FontSize="11"
                                         Foreground="#B9B7C8"
                                         Grid.Row="0"
-                                        Text="记录播放历史"
+                                        Text="在应用内播放器里播放"
                                         VerticalAlignment="Center" />
                                     <arc:Switch
                                         Grid.Column="1"
                                         Grid.Row="0"
+                                        IsChecked="{Binding Config.UseEmbeddedPlayer, Mode=TwoWay}" />
+                                    <TextBlock
+                                        FontSize="11"
+                                        Foreground="#B9B7C8"
+                                        Grid.Row="1"
+                                        Text="记录播放历史"
+                                        VerticalAlignment="Center" />
+                                    <arc:Switch
+                                        Grid.Column="1"
+                                        Grid.Row="1"
                                         IsChecked="{Binding Config.SaveHistory, Mode=TwoWay}" />
                                     <TextBlock
                                         FontSize="11"
                                         Foreground="#B9B7C8"
-                                        Grid.Row="1"
+                                        Grid.Row="2"
                                         Text="语音里说「播放」时自动开播"
                                         VerticalAlignment="Center" />
                                     <arc:Switch
                                         Grid.Column="1"
-                                        Grid.Row="1"
+                                        Grid.Row="2"
                                         IsChecked="{Binding Config.AutoPlayOnAi, Mode=TwoWay}" />
                                     <TextBlock
                                         FontSize="11"
                                         Foreground="#B9B7C8"
-                                        Grid.Row="2"
+                                        Grid.Row="3"
                                         Text="启动时加载热门"
                                         VerticalAlignment="Center" />
                                     <arc:Switch
                                         Grid.Column="1"
-                                        Grid.Row="2"
+                                        Grid.Row="3"
                                         IsChecked="{Binding Config.LoadTrendingOnStart, Mode=TwoWay}" />
                                 </Grid>
                             </StackPanel>

@@ -14,8 +14,20 @@ public partial class HistoryItem : ObservableObject
     [ObservableProperty] private string _genre = string.Empty;
     [ObservableProperty] private DateTime _watchedAt = DateTime.Now;
 
-    /// <summary>已播放进度。外部播放器无法回读，先记 0，接入进度回传后使用。</summary>
+    /// <summary>已播放进度 0~1，由播放器回传。</summary>
     [ObservableProperty] private double _progress;
+
+    /// <summary>已播放秒数，用于续播。</summary>
+    [ObservableProperty] private double _positionSeconds;
+
+    /// <summary>总时长秒数，未知为 0。</summary>
+    [ObservableProperty] private double _durationSeconds;
+
+    /// <summary>上次观看时的音量（0~100），由播放器回传。</summary>
+    [ObservableProperty] private double _volume = 100;
+
+    /// <summary>上次观看时是否静音。</summary>
+    [ObservableProperty] private bool _isMuted;
 
     [JsonIgnore]
     public string Subtitle

@@ -1,0 +1,546 @@
+<UserControl
+    x:Class="LunaTV.AI.Views.PlayerView"
+    x:DataType="vm:MpvPlayerWindowModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mpv="clr-namespace:HanumanInstitute.LibMpv.Avalonia;assembly=Luna.LibMpv.Avalonia"
+    xmlns:vm="using:LunaTV.AI.ViewModels"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="#050508"
+    ClipToBounds="True"
+    d:DesignHeight="620"
+    d:DesignWidth="1000"
+    mc:Ignorable="d">
+
+    <UserControl.Styles>
+        <Style Selector="Button.icon">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.icon:pointerover">
+            <Setter Property="Background" Value="#26FFFFFF" />
+        </Style>
+        <Style Selector="Button.close">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.close:pointerover">
+            <Setter Property="Background" Value="#E5484D" />
+        </Style>
+        <Style Selector="Button.plain">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinWidth" Value="44" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.plain:pointerover">
+            <Setter Property="Background" Value="#22FFFFFF" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid x:Name="Root" Background="Transparent" PointerMoved="OnRootPointerMoved">
+
+        <!-- 视频本体 -->
+        <mpv:MpvView
+            x:Name="Video"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            MpvContext="{Binding Mpv}"
+            Renderer="OpenGl" />
+
+        <!-- 播放结束/错误提示 -->
+        <Border
+            Background="#CC05050A"
+            CornerRadius="14"
+            HorizontalAlignment="Center"
+            IsVisible="{Binding HasError}"
+            Padding="24,18"
+            VerticalAlignment="Center">
+            <StackPanel Spacing="6">
+                <TextBlock
+                    FontSize="14"
+                    FontWeight="SemiBold"
+                    Foreground="#FF8A8A"
+                    Text="播放出错" />
+                <TextBlock
+                    FontSize="12"
+                    Foreground="#C9C7D6"
+                    MaxWidth="420"
+                    Text="{Binding ErrorMessage}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- 顶部信息条：常驻，不随控制层隐藏 -->
+        <Border
+            x:Name="TopBar"
+            Height="96"
+            VerticalAlignment="Top">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                    <GradientStop Color="#E6000000" Offset="0" />
+                    <GradientStop Color="#00000000" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid ColumnDefinitions="*,Auto" Margin="22,16,20,0">
+
+                <StackPanel
+                    x:Name="TitleBlock"
+                    Grid.Column="0"
+                    MaxWidth="760"
+                    Spacing="3"
+                    VerticalAlignment="Top">
+                    <TextBlock
+                        FontSize="16"
+                        FontWeight="SemiBold"
+                        Foreground="#F4F2FF"
+                        Text="{Binding Title}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        FontSize="11"
+                        Foreground="#A7A4BB"
+                        Text="{Binding SourceLabel}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+
+                <!-- 标题区拖动热区：按住可拖动整个窗口 -->
+                <Border
+                    x:Name="DragHandle"
+                    Grid.Column="0"
+                    Width="700"
+                    Height="62"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Background="Transparent"
+                    Cursor="SizeAll"
+                    PointerPressed="OnTitlePressed" />
+
+                <StackPanel
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="10"
+                    VerticalAlignment="Top">
+
+                    <Border
+                        Background="#1FFFFFFF"
+                        CornerRadius="999"
+                        Padding="11,6"
+                        VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Ellipse
+                                Width="6"
+                                Height="6"
+                                VerticalAlignment="Center">
+                                <Ellipse.Fill>
+                                    <SolidColorBrush Color="#34D399" />
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <TextBlock
+                                FontSize="10.5"
+                                Foreground="#D7D5E4"
+                                Text="{Binding StateText}"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <Button
+                        x:Name="HelpButton"
+                        Classes="icon"
+                        Click="OnShortcutsClick"
+                        ToolTip.Tip="快捷键 (F1 / ?)">
+                        <TextBlock
+                            FontSize="14"
+                            FontWeight="SemiBold"
+                            Foreground="#F2F0FA"
+                            Text="?" />
+                    </Button>
+
+                    <Button
+                        x:Name="CloseButton"
+                        Classes="close"
+                        Click="OnCloseClick"
+                        ToolTip.Tip="关闭 (Esc)">
+                        <Path
+                            Width="14"
+                            Height="14"
+                            Data="M1,1 L13,13 M13,1 L1,13"
+                            Stretch="None"
+                            Stroke="#F2F0FA"
+                            StrokeThickness="1.6" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 控制层：中央提示 + 底部控制条，自动隐藏 -->
+        <Grid
+            x:Name="Controls"
+            IsHitTestVisible="True"
+            Opacity="1"
+            RowDefinitions="*,Auto">
+            <Grid.Transitions>
+                <Transitions>
+                    <DoubleTransition Duration="0:0:0.22" Property="Opacity" />
+                </Transitions>
+            </Grid.Transitions>
+
+            <!-- 中央：暂停时的大播放键 -->
+            <Panel
+                Grid.Row="0"
+                IsVisible="{Binding IsPaused}">
+                <Button
+                    x:Name="BigPlay"
+                    Background="#7C5CFF"
+                    BorderBrush="#40FFFFFF"
+                    BorderThickness="1"
+                    Click="OnBigPlayClick"
+                    CornerRadius="44"
+                    Cursor="Hand"
+                    Height="88"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Width="88">
+                    <Path
+                        Width="26"
+                        Height="32"
+                        Data="M0,0 L0,32 L26,16 Z"
+                        Fill="#FFFFFF"
+                        HorizontalAlignment="Center"
+                        Stretch="None"
+                        VerticalAlignment="Center" />
+                </Button>
+            </Panel>
+
+            <!-- 缓冲提示 -->
+            <TextBlock
+                Grid.Row="0"
+                FontSize="12"
+                Foreground="#9E9BB0"
+                HorizontalAlignment="Center"
+                IsVisible="{Binding IsBuffering}"
+                Margin="0,112,0,0"
+                Text="正在缓冲…"
+                VerticalAlignment="Center" />
+
+            <!-- 底部控制条 -->
+            <Border Grid.Row="1" Padding="24,16,24,18">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                        <GradientStop Color="#00000000" Offset="0" />
+                        <GradientStop Color="#D9000000" Offset="0.55" />
+                        <GradientStop Color="#F2000000" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+
+                <StackPanel Spacing="12">
+
+                    <!-- 进度条 -->
+                    <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                        <TextBlock
+                            Width="52"
+                            FontSize="11.5"
+                            Foreground="#D9D7E6"
+                            Text="{Binding PositionText}"
+                            VerticalAlignment="Center" />
+
+                        <Border
+                            x:Name="SeekTrack"
+                            Grid.Column="1"
+                            Height="24"
+                            Margin="10,0"
+                            Background="Transparent"
+                            Cursor="Hand"
+                            PointerMoved="OnSeekPointerMoved"
+                            PointerPressed="OnSeekPressed"
+                            PointerReleased="OnSeekReleased">
+                            <Grid VerticalAlignment="Center">
+                                <Border
+                                    Height="4"
+                                    Background="#33FFFFFF"
+                                    CornerRadius="2" />
+                                <Border
+                                    x:Name="SeekFill"
+                                    Height="4"
+                                    Background="#8B7BFF"
+                                    CornerRadius="2"
+                                    HorizontalAlignment="Left"
+                                    Width="0" />
+                                <Border
+                                    x:Name="SeekThumb"
+                                    Width="12"
+                                    Height="12"
+                                    Background="#FFFFFF"
+                                    CornerRadius="6"
+                                    HorizontalAlignment="Left"
+                                    Margin="-6,0,0,0" />
+                            </Grid>
+                        </Border>
+
+                        <TextBlock
+                            Grid.Column="2"
+                            Width="52"
+                            FontSize="11.5"
+                            Foreground="#A7A4BB"
+                            Text="{Binding DurationText}"
+                            TextAlignment="Right"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!-- 按钮行 -->
+                    <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+
+                        <StackPanel
+                            Grid.Column="0"
+                            Orientation="Horizontal"
+                            Spacing="2"
+                            VerticalAlignment="Center">
+
+                            <Button
+                                Classes="icon"
+                                Click="OnPlayPauseClick"
+                                ToolTip.Tip="播放 / 暂停 (空格)">
+                                <Panel Width="18" Height="18">
+                                    <Path
+                                        Data="M1,0 L1,18 L16,9 Z"
+                                        Fill="#F2F0FA"
+                                        IsVisible="{Binding IsPaused}" />
+                                    <Path
+                                        Data="M1,0 H7 V18 H1 Z M11,0 H17 V18 H11 Z"
+                                        Fill="#F2F0FA"
+                                        IsVisible="{Binding !IsPaused}" />
+                                </Panel>
+                            </Button>
+
+                            <Button
+                                Classes="plain"
+                                Click="OnBackwardClick"
+                                ToolTip.Tip="后退 10 秒 (←)">
+                                <TextBlock
+                                    FontSize="11.5"
+                                    Foreground="#CFCCDD"
+                                    Text="-10s" />
+                            </Button>
+
+                            <Button
+                                Classes="plain"
+                                Click="OnForwardClick"
+                                ToolTip.Tip="快进 10 秒 (→)">
+                                <TextBlock
+                                    FontSize="11.5"
+                                    Foreground="#CFCCDD"
+                                    Text="+10s" />
+                            </Button>
+
+                            <StackPanel
+                                Margin="10,0,0,0"
+                                Orientation="Horizontal"
+                                Spacing="4"
+                                VerticalAlignment="Center">
+                                <Button
+                                    Classes="icon"
+                                    Click="OnMuteClick"
+                                    ToolTip.Tip="静音 (M)">
+                                    <Panel Width="18" Height="18">
+                                        <Path
+                                            Data="M1,6 H5 L10,2 V16 L5,12 H1 Z"
+                                            Fill="#F2F0FA" />
+                                        <Path
+                                            Data="M12,5 Q15,9 12,13"
+                                            IsVisible="{Binding !IsMuted}"
+                                            Stroke="#F2F0FA"
+                                            StrokeThickness="1.4" />
+                                        <Path
+                                            Data="M12,5 L17,13 M17,5 L12,13"
+                                            IsVisible="{Binding IsMuted}"
+                                            Stroke="#FF7A7A"
+                                            StrokeThickness="1.4" />
+                                    </Panel>
+                                </Button>
+
+                                <Border
+                                    x:Name="VolumeTrack"
+                                    Width="86"
+                                    Height="20"
+                                    VerticalAlignment="Center"
+                                    Cursor="Hand"
+                                    PointerMoved="OnVolumePointerMoved"
+                                    PointerPressed="OnVolumePressed"
+                                    PointerReleased="OnVolumeReleased">
+                                    <Grid VerticalAlignment="Center" ClipToBounds="True">
+                                        <Border
+                                            Height="3"
+                                            Background="#33FFFFFF"
+                                            CornerRadius="1.5" />
+                                        <Border
+                                            x:Name="VolumeFill"
+                                            Height="3"
+                                            Background="#8B7BFF"
+                                            CornerRadius="1.5"
+                                            HorizontalAlignment="Left"
+                                            Width="86" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel
+                            Grid.Column="2"
+                            Orientation="Horizontal"
+                            Spacing="2"
+                            VerticalAlignment="Center">
+
+                            <Button
+                                Classes="plain"
+                                ToolTip.Tip="播放速度">
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="TopEdgeAlignedRight">
+                                        <MenuItem Click="OnSpeedClick" Header="0.75x" Tag="0.75" />
+                                        <MenuItem Click="OnSpeedClick" Header="1x" Tag="1" />
+                                        <MenuItem Click="OnSpeedClick" Header="1.25x" Tag="1.25" />
+                                        <MenuItem Click="OnSpeedClick" Header="1.5x" Tag="1.5" />
+                                        <MenuItem Click="OnSpeedClick" Header="2x" Tag="2" />
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                                <TextBlock
+                                    FontSize="11.5"
+                                    Foreground="#CFCCDD"
+                                    Text="{Binding SpeedText}" />
+                            </Button>
+
+                            <Button
+                                Classes="icon"
+                                Click="OnFullscreenClick"
+                                ToolTip.Tip="全屏 (F / 双击画面)">
+                                <Path
+                                    Width="18"
+                                    Height="18"
+                                    Data="M0,6 V0 H6 M12,0 H18 V6 M18,12 V18 H12 M6,18 H0 V12"
+                                    Stretch="None"
+                                    Stroke="#F2F0FA"
+                                    StrokeThickness="1.5" />
+                            </Button>
+
+                            <Button
+                                Classes="icon"
+                                Click="OnStopClick"
+                                ToolTip.Tip="停止">
+                                <Path
+                                    Width="14"
+                                    Height="14"
+                                    Data="M0,0 H14 V14 H0 Z"
+                                    Stretch="None"
+                                    Fill="#F2F0FA" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 快捷键提示面板 -->
+        <Border
+            x:Name="ShortcutPanel"
+            Background="#B0050508"
+            IsVisible="False"
+            PointerPressed="OnShortcutPanelPressed">
+            <Border
+                Width="520"
+                Padding="28,24"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="#F2151420"
+                BorderBrush="#2EFFFFFF"
+                BorderThickness="1"
+                CornerRadius="16">
+                <StackPanel Spacing="16">
+
+                    <StackPanel Spacing="4">
+                        <TextBlock
+                            FontSize="15"
+                            FontWeight="SemiBold"
+                            Foreground="#F4F2FF"
+                            Text="键盘快捷键" />
+                        <TextBlock
+                            FontSize="11"
+                            Foreground="#8E8BA3"
+                            Text="按 F1 或 ? 可随时打开 / 关闭本提示" />
+                    </StackPanel>
+
+                    <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+
+                        <Border Grid.Row="0" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="空格" />
+                        </Border>
+                        <TextBlock Grid.Row="0" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="播放 / 暂停" VerticalAlignment="Center" />
+
+                        <Border Grid.Row="1" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="← / →" />
+                        </Border>
+                        <TextBlock Grid.Row="1" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="后退 / 快进 10 秒" VerticalAlignment="Center" />
+
+                        <Border Grid.Row="2" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="↑ / ↓" />
+                        </Border>
+                        <TextBlock Grid.Row="2" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="音量 +5 / -5" VerticalAlignment="Center" />
+
+                        <Border Grid.Row="3" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="M" />
+                        </Border>
+                        <TextBlock Grid.Row="3" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="静音切换" VerticalAlignment="Center" />
+
+                        <Border Grid.Row="4" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="F" />
+                        </Border>
+                        <TextBlock Grid.Row="4" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="切换全屏" VerticalAlignment="Center" />
+
+                        <Border Grid.Row="5" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="Esc" />
+                        </Border>
+                        <TextBlock Grid.Row="5" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="退出全屏；非全屏时关闭播放器" VerticalAlignment="Center" />
+
+                        <Border Grid.Row="6" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="F1 / ?" />
+                        </Border>
+                        <TextBlock Grid.Row="6" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="显示 / 隐藏这份快捷键提示" VerticalAlignment="Center" />
+
+                        <Border Grid.Row="7" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="双击画面" />
+                        </Border>
+                        <TextBlock Grid.Row="7" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="切换全屏" VerticalAlignment="Center" />
+
+                        <Border Grid.Row="8" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="拖拽" />
+                        </Border>
+                        <TextBlock Grid.Row="8" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="拖动进度条跳转、拖动音量条调音量；拖动标题栏移动窗口、边缘缩放窗口" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </Grid>
+
+                    <TextBlock
+                        FontSize="11"
+                        Foreground="#8E8BA3"
+                        Text="点击空白处关闭提示"
+                        TextAlignment="Right" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
+</UserControl>

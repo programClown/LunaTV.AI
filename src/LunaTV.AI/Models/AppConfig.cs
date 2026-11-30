@@ -48,6 +48,9 @@ public partial class AppConfig : ObservableObject
     [ObservableProperty] private string _playerArgs = "\"{url}\"";
 
     // ---------- 行为 ----------
+    /// <summary>在应用内播放器（内置 mpv）里播放；关闭则交给外部播放器。</summary>
+    [ObservableProperty] private bool _useEmbeddedPlayer = true;
+
     [ObservableProperty] private bool _saveHistory = true;
     [ObservableProperty] private bool _autoPlayOnAi = false;
     [ObservableProperty] private bool _loadTrendingOnStart = true;

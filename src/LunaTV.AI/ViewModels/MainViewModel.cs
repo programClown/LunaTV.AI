@@ -217,7 +217,7 @@ public partial class MainViewModel : ObservableObject
             PlayUrl = item.PlayUrl,
             Year = item.Year,
             Genre = item.Genre
-        }, Config);
+        }, Config, Math.Max(0, item.PositionSeconds));
 
         AiMessage = result.Message;
         if (!result.Ok) return;
