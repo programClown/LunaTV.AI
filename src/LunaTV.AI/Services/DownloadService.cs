@@ -36,6 +36,15 @@ public sealed class DownloadJob
 
     public Process? Process { get; set; }
 
+    /// <summary>下载器最近一条 ERROR 行，失败时拿来当原因。</summary>
+    public string LastError { get; set; } = string.Empty;
+
+    /// <summary>最近一条值得看的 WARN（主机解析失败之类）。</summary>
+    public string LastWarn { get; set; } = string.Empty;
+
+    /// <summary>上次推给界面的时间，用来节流（进度一秒能刷十几次）。</summary>
+    internal DateTime LastNotifyAt { get; set; } = DateTime.MinValue;
+
     public DownloadRecord ToRecord() => new()
     {
         Id = Id,
@@ -85,6 +94,20 @@ public sealed class DownloadService
     private static readonly Regex SpeedRegex = new(@"([\d.]+(?:[KMGT])?Bps)", RegexOptions.Compiled);
     private static readonly Regex SizeRegex = new(@"([\d.]+[KMGT]?B)\s*/\s*([\d.]+[KMGT]?B)", RegexOptions.Compiled);
     private static readonly Regex ByteRegex = new(@"([\d.]+)([KMGT]?)B", RegexOptions.Compiled);
+    private static readonly Regex ErrorRegex = new(@"(ERROR|WARN|Unhandled exception)\s*[:：]\s*(.{0,160})", RegexOptions.Compiled);
+
+    /// <summary>WARN 多半是"写出 meta json"这类噪音，只有这几种才是真的坏消息。</summary>
+    private static readonly Regex WarnWorthRegex = new(
+        @"unknown host|no such host|timed out|timeout|refused|forbidden|not found|resolve|status code|connection",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>WARN 里的 "host:port"。中文提示可能是乱码，这串 ASCII 一定读得出来。</summary>
+    private static readonly Regex HostRegex = new(@"\(([A-Za-z0-9._\-]+):\d{2,5}\)", RegexOptions.Compiled);
+
+    private static readonly Regex RetryRegex = new(@"after\s+(\d+)\s+retries", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>尾部滚动窗口：重定向后进度帧之间没有任何分隔符，只能在这段文本里反复取最后一条。</summary>
+    private const int WindowSize = 2048;
 
     private readonly IDownloadStore _store;
     private readonly IConfigStore _configStore;
@@ -262,6 +285,8 @@ public sealed class DownloadService
         job.DetailText = string.Empty;
         job.SpeedText = string.Empty;
         job.Error = string.Empty;
+        job.LastError = string.Empty;
+        job.LastWarn = string.Empty;
         Touch(job);
 
         // 不 await：任务可能要跑很久，界面不该被它顶住。
@@ -428,18 +453,22 @@ public sealed class DownloadService
 
             var finished = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var process = new Process { StartInfo = info, EnableRaisingEvents = true };
-            process.OutputDataReceived += (_, e) => OnLine(job, e.Data);
-            process.ErrorDataReceived += (_, e) => OnLine(job, e.Data);
             process.Exited += (_, _) => finished.TrySetResult(true);
 
             job.Process = process;
             job.Status = DownloadStatus.Running;
             process.Start();
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
+
+            // N_m3u8DL-RE 的进度条是用 \r 原地刷新的，OutputDataReceived 只认换行，
+            // 所以必须自己按 \r / \n 切帧读流，否则进度永远停在 0%。
+            var pumps = Task.WhenAll(
+                PumpAsync(process.StandardOutput, job),
+                PumpAsync(process.StandardError, job));
+
             Touch(job);
 
             await finished.Task.ConfigureAwait(false);
+            await pumps.ConfigureAwait(false);
             Complete(job, process);
         }
         catch (Exception ex)
@@ -470,30 +499,81 @@ public sealed class DownloadService
             "-M", "format=mp4",
             "--del-after-done",
             "--no-ansi-color",
-            "--ui-language", "zh-CN"
+            "--ui-language", "en-US"
         ];
     }
 
-    private void OnLine(DownloadJob job, string? line)
+    /// <summary>逐帧读子进程输出：把 \r 也当分隔符，进度条才能实时进界面。</summary>
+    private async Task PumpAsync(StreamReader reader, DownloadJob job)
     {
-        if (string.IsNullOrEmpty(line)) return;
+        var buffer = new char[4096];
+        var window = new StringBuilder(WindowSize);
 
-        // 同一个输出行里可能有多段进度（\r 覆盖），只看最后一段。
-        var tail = line.Split('\r')[^1];
+        try
+        {
+            int read;
+            while ((read = await reader.ReadAsync(buffer.AsMemory()).ConfigureAwait(false)) > 0)
+            {
+                window.Append(buffer, 0, read);
 
-        var segment = SegmentRegex.Match(tail);
-        var speed = SpeedRegex.Match(line);
-        var size = SizeRegex.Match(line);
+                // 只保留尾部一小段，进度帧一直在滚，太早的内容没用了。
+                if (window.Length > WindowSize * 2)
+                    window.Remove(0, window.Length - WindowSize);
+
+                OnOutput(job, window.ToString());
+            }
+        }
+        catch (Exception)
+        {
+            // 进程被杀时流会提前断开，不算下载失败。
+        }
+    }
+
+    /// <summary>下载器把进度直接拼在流里（重定向后连 \r 都没有），只能取尾部最后一条。</summary>
+    private void OnOutput(DownloadJob job, string window)
+    {
+        if (window.Length == 0) return;
 
         var changed = false;
 
-        if (segment.Success)
+        // 下载器报的错留在 job 上，失败时当作原因显示，别只丢一个退出码。
+        var errors = ErrorRegex.Matches(window);
+        for (var i = errors.Count - 1; i >= 0 && i >= errors.Count - 6; i--)
         {
-            var done = int.Parse(segment.Groups[1].Value, CultureInfo.InvariantCulture);
-            var total = int.Parse(segment.Groups[2].Value, CultureInfo.InvariantCulture);
-            var percent = double.Parse(segment.Groups[3].Value, CultureInfo.InvariantCulture);
+            var match = errors[i];
+            var message = match.Groups[2].Value.Trim(' ', '\t', '\r', '\n');
+            if (message.Length == 0) continue;
 
-            if (total > 0 && done > 0)
+            // 只有 WARN 走 warn 分支，ERROR / 未捕获异常都当成硬错误。
+            if (match.Groups[1].Value != "WARN")
+            {
+                if (job.LastError != message)
+                {
+                    job.LastError = message;
+                    changed = true;
+                }
+
+                break;
+            }
+
+            // WARN 只留像样的那条（连不上主机、超时之类），meta json 这种噪音不要。
+            // 中文提示经过管道可能变乱码，所以 host:port 这串 ASCII 也算有效信号。
+            if (job.LastWarn != message && (WarnWorthRegex.IsMatch(message) || HostRegex.IsMatch(message)))
+            {
+                job.LastWarn = message;
+                changed = true;
+            }
+        }
+
+        var segments = SegmentRegex.Matches(window);
+        if (segments.Count > 0)
+        {
+            var match = segments[^1];
+            var done = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+            var total = int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
+            var percent = double.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture);
+
+            if (total > 0)
             {
                 job.DetailText = $"{done}/{total}";
                 job.Progress = Math.Clamp(percent / 100, 0, 1);
@@ -501,28 +581,39 @@ public sealed class DownloadService
             }
         }
 
-        if (speed.Success)
+        var speeds = SpeedRegex.Matches(window);
+        if (speeds.Count > 0)
         {
-            var text = speed.Groups[1].Value;
-            if (!string.IsNullOrWhiteSpace(text) && !text.StartsWith('-'))
+            var match = speeds[^1];
+            var text = match.Groups[1].Value;
+
+            // 0.6.x 里瞬时速度会带负号（"-15.11KBps"），那不是真实速度。
+            var precededByMinus = match.Index > 0 && window[match.Index - 1] == '-';
+            if (!string.IsNullOrWhiteSpace(text) && !precededByMinus && job.SpeedText != text)
             {
                 job.SpeedText = text;
                 changed = true;
             }
         }
 
-        if (size.Success)
+        var sizes = SizeRegex.Matches(window);
+        if (sizes.Count > 0)
         {
-            job.DownloadedBytes = ParseBytes(size.Groups[1].Value);
-            job.TotalBytes = ParseBytes(size.Groups[2].Value);
+            var match = sizes[^1];
+            job.DownloadedBytes = ParseBytes(match.Groups[1].Value);
+            job.TotalBytes = ParseBytes(match.Groups[2].Value);
             changed = true;
         }
 
-        if (changed)
-        {
-            job.UpdatedAt = DateTime.Now;
-            Notify();
-        }
+        if (!changed) return;
+
+        job.UpdatedAt = DateTime.Now;
+
+        // 进度条一秒能刷十几次，节流到 5 次/秒，界面不抖、也不白写库。
+        if ((DateTime.Now - job.LastNotifyAt).TotalMilliseconds < 200) return;
+
+        job.LastNotifyAt = DateTime.Now;
+        Notify();
     }
 
     private void Complete(DownloadJob job, Process process)
@@ -540,13 +631,46 @@ public sealed class DownloadService
             job.Status = DownloadStatus.Completed;
             job.Progress = 1;
             job.SpeedText = string.Empty;
+            job.Error = string.Empty;
             job.OutputPath = FindOutput(job);
             Touch(job);
         }
         else
         {
-            Fail(job, $"下载器退出码 {code}");
+            Fail(job, Explain(job, code));
         }
+    }
+
+    /// <summary>把下载器那些话翻译成用户看得懂的原因。</summary>
+    private static string Explain(DownloadJob job, int code)
+    {
+        var raw = job.LastError.Length > 0 ? job.LastError : job.LastWarn;
+        if (raw.Length == 0) return $"下载器退出码 {code}";
+
+        var all = job.LastError + " " + job.LastWarn;
+        var lower = all.ToLowerInvariant();
+
+        // 中文提示经过管道可能变乱码，所以优先认 ASCII 里的 host:port 和重试次数。
+        var host = HostRegex.Match(all).Groups[1].Value;
+        var retries = RetryRegex.Match(lower);
+        var tried = retries.Success ? retries.Groups[1].Value : string.Empty;
+
+        if (tried.Length > 0)
+        {
+            var where = host.Length > 0 ? host : "下载源";
+            return $"连不上 {where}，重试 {tried} 次仍失败（网络不通或地址已失效）";
+        }
+
+        if (lower.Contains("timed out") || lower.Contains("timeout")) return $"连接超时，源可能不可达（退出码 {code}）";
+        if (lower.Contains("refused")) return $"连接被拒绝，源可能已关闭（退出码 {code}）";
+        if (lower.Contains("404") || lower.Contains("not found")) return $"分片地址 404，源已失效（退出码 {code}）";
+        if (lower.Contains("403") || lower.Contains("forbidden")) return $"分片被拒 403，可能需要 Referer 或鉴权（退出码 {code}）";
+
+        // 剩下的英文提示照原样给，但把解码失败的替换字符滤掉，别把乱码丢给用户。
+        var text = raw.Trim().TrimEnd('\uFFFD').Trim();
+        if (text.Length == 0) return $"下载器退出码 {code}";
+
+        return $"{text}（退出码 {code}）";
     }
 
     private static string FindOutput(DownloadJob job)
