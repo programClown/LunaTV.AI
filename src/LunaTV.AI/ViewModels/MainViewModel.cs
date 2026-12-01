@@ -210,6 +210,10 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<string> Suggestions { get; }
     public ObservableCollection<SourceRow> Sources { get; } = new();
 
+    /// <summary>侧栏版本号，直接读程序集版本，发版只改 Directory.Build.props。</summary>
+    public static string VersionText { get; } =
+        $"LunaTV.AI · v{(typeof(MainViewModel).Assembly.GetName().Version is { } v ? v.ToString(3) : "0.0.0")}";
+
     // ---------------- 生命周期 --------------
     public async Task InitializeAsync()
     {
@@ -222,9 +226,6 @@ public partial class MainViewModel : ObservableObject
 
         await _cinema.EnsureLoadedAsync();
         RefreshSources();
-
-        // 旧版 history.json 一次性搬进 SQLite。
-        await LegacyHistoryImporter.RunAsync(_historyStore, StoragePaths.LegacyHistory);
 
         await LoadHistoryAsync();
 

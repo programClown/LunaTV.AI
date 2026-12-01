@@ -10,7 +10,7 @@ using LunaTV.AI.ViewModels;
 namespace LunaTV.AI.Views;
 
 /// <summary>
-/// 播放器窗口：一层无边框外壳，真正的播放界面在 <see cref="PlayerView"/> 里，
+/// 播放器窗口：原生标题栏 + 一块纯播放画面，真正的播放界面在 <see cref="PlayerView"/> 里，
 /// 这个外壳也可以被任意宿主复用（PlayerView 自身不依赖窗口）。
 /// </summary>
 public partial class MpvPlayerWindow : TKCode.Arc.ArcWindow
@@ -34,27 +34,15 @@ public partial class MpvPlayerWindow : TKCode.Arc.ArcWindow
         AddHandler(KeyDownEvent, (_, e) => Player.HandleKey(e), RoutingStrategies.Tunnel);
     }
 
-    /// <summary>四边/四角的缩放热区，Tag 指明方向。</summary>
-    private void OnResizeGrip(object? sender, PointerPressedEventArgs e)
+    /// <summary>标题栏上的快捷键提示按钮。</summary>
+    private void OnShortcutsClick(object? sender, RoutedEventArgs e) => Player.ToggleShortcuts();
+
+    /// <summary>全屏时收起标题栏，退出全屏自动恢复。</summary>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (sender is not Control { Tag: string direction }) return;
-
-        var edge = direction switch
-        {
-            "North" => WindowEdge.North,
-            "South" => WindowEdge.South,
-            "West" => WindowEdge.West,
-            "East" => WindowEdge.East,
-            "NorthWest" => WindowEdge.NorthWest,
-            "NorthEast" => WindowEdge.NorthEast,
-            "SouthWest" => WindowEdge.SouthWest,
-            "SouthEast" => WindowEdge.SouthEast,
-            _ => WindowEdge.SouthEast,
-        };
-
-        e.Handled = true;
-        BeginResizeDrag(edge, e);
+        base.OnPropertyChanged(change);
+        if (change.Property == WindowStateProperty)
+            IsTitleBarVisible = WindowState != WindowState.FullScreen;
     }
 
     /// <summary>对外入口：打开一个片源。</summary>

@@ -3,10 +3,9 @@
     CanResize="True"
     Height="720"
     Icon="avares://LunaTV.AI/Assets/lunatv.png"
-    IsTitleBarVisible="False"
     MinHeight="420"
     MinWidth="760"
-    Title="Luna 播放器"
+    Title="{Binding Title}"
     Width="1280"
     WindowStartupLocation="CenterScreen"
     d:DesignHeight="620"
@@ -22,90 +21,99 @@
     xmlns:vm="using:LunaTV.AI.ViewModels"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <arc:ArcWindow.Styles>
+        <Style Selector="Button.baricon">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.baricon:pointerover">
+            <Setter Property="Background" Value="#26FFFFFF" />
+        </Style>
+    </arc:ArcWindow.Styles>
+
+    <!--  顶栏（标题 / 来源 / 播放状态 / 快捷键），承载在 ArcWindow 原生标题栏里  -->
+    <arc:ArcWindow.TitleBar>
+        <arc:TitleBar
+            x:Name="PlayerTitleBar"
+            Background="#050508"
+            BorderBrush="#1B1B26"
+            BorderThickness="0,0,0,1"
+            Foreground="#F4F2FF"
+            Height="46"
+            Padding="12,0"
+            ShowCloseButton="True"
+            ShowMaximizeButton="True"
+            ShowMinimizeButton="True"
+            ShowTopmostButton="False">
+
+            <arc:TitleBar.Icon>
+                <Image
+                    Height="16"
+                    Source="avares://LunaTV.AI/Assets/lunatv.png"
+                    Width="16" />
+            </arc:TitleBar.Icon>
+
+            <arc:TitleBar.RightContent>
+                <StackPanel
+                    Margin="0,0,10,0"
+                    Orientation="Horizontal"
+                    Spacing="10"
+                    VerticalAlignment="Center">
+
+                    <TextBlock
+                        FontSize="10.5"
+                        Foreground="#8E8BA3"
+                        MaxWidth="280"
+                        Text="{Binding SourceLabel}"
+                        TextTrimming="CharacterEllipsis"
+                        VerticalAlignment="Center" />
+
+                    <Border
+                        Background="#1FFFFFFF"
+                        CornerRadius="999"
+                        Padding="10,4"
+                        VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Ellipse
+                                Width="6"
+                                Height="6"
+                                VerticalAlignment="Center">
+                                <Ellipse.Fill>
+                                    <SolidColorBrush Color="#34D399" />
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <TextBlock
+                                FontSize="10.5"
+                                Foreground="#D7D5E4"
+                                Text="{Binding StateText}"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+
+                    <Button
+                        x:Name="HelpButton"
+                        Classes="baricon"
+                        Click="OnShortcutsClick"
+                        ToolTip.Tip="快捷键 (F1 / ?)">
+                        <TextBlock
+                            FontSize="13"
+                            FontWeight="SemiBold"
+                            Foreground="#F2F0FA"
+                            Text="?" />
+                    </Button>
+                </StackPanel>
+            </arc:TitleBar.RightContent>
+        </arc:TitleBar>
+    </arc:ArcWindow.TitleBar>
+
     <Grid>
         <views:PlayerView x:Name="Player" />
-
-        <!--  无边框窗口的缩放热区：四边 + 四角  -->
-        <Border
-            Background="Transparent"
-            Cursor="SizeNorthSouth"
-            Height="6"
-            PointerPressed="OnResizeGrip"
-            Tag="North"
-            VerticalAlignment="Top" />
-        <Border
-            Background="Transparent"
-            Cursor="SizeNorthSouth"
-            Height="6"
-            PointerPressed="OnResizeGrip"
-            Tag="South"
-            VerticalAlignment="Bottom" />
-        <Border
-            Background="Transparent"
-            Cursor="SizeWestEast"
-            HorizontalAlignment="Left"
-            PointerPressed="OnResizeGrip"
-            Tag="West"
-            Width="6" />
-        <Border
-            Background="Transparent"
-            Cursor="SizeWestEast"
-            HorizontalAlignment="Right"
-            PointerPressed="OnResizeGrip"
-            Tag="East"
-            Width="6" />
-
-        <Border
-            Background="Transparent"
-            Cursor="TopLeftCorner"
-            Height="16"
-            HorizontalAlignment="Left"
-            PointerPressed="OnResizeGrip"
-            Tag="NorthWest"
-            VerticalAlignment="Top"
-            Width="16" />
-        <Border
-            Background="Transparent"
-            Cursor="TopRightCorner"
-            Height="16"
-            HorizontalAlignment="Right"
-            PointerPressed="OnResizeGrip"
-            Tag="NorthEast"
-            VerticalAlignment="Top"
-            Width="16" />
-        <Border
-            Background="Transparent"
-            Cursor="BottomLeftCorner"
-            Height="16"
-            HorizontalAlignment="Left"
-            PointerPressed="OnResizeGrip"
-            Tag="SouthWest"
-            VerticalAlignment="Bottom"
-            Width="16" />
-        <Border
-            Background="Transparent"
-            Cursor="BottomRightCorner"
-            Height="18"
-            HorizontalAlignment="Right"
-            Margin="0,0,2,2"
-            PointerPressed="OnResizeGrip"
-            Tag="SouthEast"
-            VerticalAlignment="Bottom"
-            Width="18"
-            x:Name="ResizeGrip" />
-
-        <!--  右下角可拖动缩放的小提示条  -->
-        <Path
-            Data="M0,10 L10,0 M5,10 L10,5"
-            Height="10"
-            HorizontalAlignment="Right"
-            IsHitTestVisible="False"
-            Margin="0,0,6,6"
-            Opacity="0.35"
-            Stretch="None"
-            Stroke="#FFFFFF"
-            StrokeThickness="1"
-            VerticalAlignment="Bottom"
-            Width="10" />
     </Grid>
 </arc:ArcWindow>

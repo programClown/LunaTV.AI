@@ -21,9 +21,6 @@ public static class StoragePaths
     /// <summary>片源清单。</summary>
     public static string Sources { get; } = Path.Combine(Root, "sources.json");
 
-    /// <summary>旧版 JSON 播放记录，仅用于一次性导入。</summary>
-    public static string LegacyHistory { get; } = Path.Combine(Root, "history.json");
-
     public static bool IsPortable { get; } = File.Exists(Path.Combine(AppContext.BaseDirectory, PortableMarker));
 
     public static void Ensure()

@@ -229,9 +229,12 @@
                         <ItemsRepeater.ItemTemplate>
                             <DataTemplate x:DataType="vm:EpisodeItem">
                                 <Grid
+                                    Width="84"
+                                    Height="34"
                                     Cursor="Hand"
                                     PointerPressed="OnEpisodeSelected"
-                                    Tag="{Binding}">
+                                    Tag="{Binding}"
+                                    ToolTip.Tip="{Binding Caption}">
                                     <Border
                                         Background="{DynamicResource LunaTint}"
                                         BorderBrush="{DynamicResource LunaBorderSoft}"
@@ -244,18 +247,24 @@
                                         CornerRadius="8"
                                         IsVisible="{Binding IsSelected}" />
                                     <TextBlock
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
                                         FontSize="11.5"
                                         Foreground="{DynamicResource LunaTextDim}"
                                         IsVisible="{Binding !IsSelected}"
-                                        Margin="13,6"
-                                        Text="{Binding Caption}" />
+                                        Text="{Binding Caption}"
+                                        TextAlignment="Center"
+                                        TextTrimming="CharacterEllipsis" />
                                     <TextBlock
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
                                         FontSize="11.5"
                                         FontWeight="SemiBold"
                                         Foreground="{DynamicResource LunaText}"
                                         IsVisible="{Binding IsSelected}"
-                                        Margin="13,6"
-                                        Text="{Binding Caption}" />
+                                        Text="{Binding Caption}"
+                                        TextAlignment="Center"
+                                        TextTrimming="CharacterEllipsis" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsRepeater.ItemTemplate>

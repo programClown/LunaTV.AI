@@ -36,6 +36,11 @@ public partial class PlayerView : UserControl
             if (IsInteractiveSource(e.Source)) return;
             ToggleFullscreen();
         };
+
+        // 进度条拖动：按下时在 SeekTrack 上捕获指针，拖动/松手统一在 Root 上做隧道处理。
+        // 这样即使指针拖出轨道、或事件被其它子元素当成 Source 派发，也一定先经过这里。
+        Root.AddHandler(PointerMovedEvent, OnSeekPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
+        Root.AddHandler(PointerReleasedEvent, OnSeekReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
     private MpvPlayerWindowModel? Model => DataContext as MpvPlayerWindowModel;
@@ -107,25 +112,36 @@ public partial class PlayerView : UserControl
     private void OnSeekPressed(object? sender, PointerPressedEventArgs e)
     {
         if (Model?.HasDuration != true) return;
+        if (!e.GetCurrentPoint(SeekTrack).Properties.IsLeftButtonPressed) return;
+
         _draggingSeek = true;
         e.Pointer.Capture(SeekTrack);
+        _hideTimer.Stop();
         ShowControls();
         ApplySeekPreview(e.GetPosition(SeekTrack).X);
     }
 
     private void OnSeekPointerMoved(object? sender, PointerEventArgs e)
     {
-        if (!_draggingSeek) return;
-        ApplySeekPreview(e.GetPosition(SeekTrack).X);
+        if (_draggingSeek) ApplySeekPreview(e.GetPosition(SeekTrack).X);
+        else if (_draggingVolume) ApplyVolume(e.GetPosition(VolumeTrack).X);
     }
 
     private void OnSeekReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (_draggingVolume)
+        {
+            _draggingVolume = false;
+            e.Pointer.Capture(null);
+            return;
+        }
+
         if (!_draggingSeek) return;
+        // 以松手点为准，避免最后一帧 PointerMoved 丢事件导致落点偏前
+        ApplySeekPreview(e.GetPosition(SeekTrack).X);
         _draggingSeek = false;
         e.Pointer.Capture(null);
         Model?.CommitSeek();   // 松手才真正 seek
-        UpdateSeek();
         _hideTimer.Start();
     }
 
@@ -145,19 +161,6 @@ public partial class PlayerView : UserControl
         _draggingVolume = true;
         e.Pointer.Capture(VolumeTrack);
         ApplyVolume(e.GetPosition(VolumeTrack).X);
-    }
-
-    private void OnVolumePointerMoved(object? sender, PointerEventArgs e)
-    {
-        if (!_draggingVolume) return;
-        ApplyVolume(e.GetPosition(VolumeTrack).X);
-    }
-
-    private void OnVolumeReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        if (!_draggingVolume) return;
-        _draggingVolume = false;
-        e.Pointer.Capture(null);
     }
 
     private void ApplyVolume(double x)
@@ -184,17 +187,6 @@ public partial class PlayerView : UserControl
     private void OnMuteClick(object? sender, RoutedEventArgs e) => Model?.ToggleMuteCommand.Execute(null);
 
     private void OnStopClick(object? sender, RoutedEventArgs e) => Model?.StopCommand.Execute(null);
-
-    private void OnCloseClick(object? sender, RoutedEventArgs e)
-    {
-        CloseRequested?.Invoke(this, EventArgs.Empty);
-    }
-
-    private void OnTitlePressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (TopLevel.GetTopLevel(this) is Window w) w.BeginMoveDrag(e);
-    }
 
     /// <summary>点击是否落在可交互控件上（按钮/菜单等），这类点击不该被当成“拖窗口”。</summary>
     public static bool IsInteractiveSource(object? source)
@@ -269,7 +261,9 @@ public partial class PlayerView : UserControl
     private void HideControls()
     {
         Controls.Opacity = 0;
-        Controls.IsHitTestVisible = false;
+        // 只藏不卸载命中测试：控件虽然看不见，但第一次点击/拖动仍能落在进度条、按钮上，
+        // 不然用户得先晃一下鼠标唤醒控制层，第一下拖动就会被吞掉（表现为“进度条拖不动”）。
+        Controls.IsHitTestVisible = true;
         Cursor = new Cursor(StandardCursorType.None);
     }
 

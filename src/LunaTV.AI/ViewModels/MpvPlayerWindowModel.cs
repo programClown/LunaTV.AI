@@ -34,9 +34,19 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
     // mpv 事件线程写入、UI 线程读取的缓存
     private double _cachedPosition;
     private double _cachedDuration;
+
+    // 拖动/programmatic seek 之后的「等待缓冲」：直到 mpv 真的把播放头落到目标附近才收起提示
+    private double _seekPendingTarget = double.NaN;
+    private bool _seekPending;
+    private DateTime _seekPendingUntil;
+    private DateTime _seekPendingMinUntil;
+    private DateTime _seekRetryAt = DateTime.MinValue;
+    private int _seekRetries;
+
     private double _cachedVolume = 100;
     private bool _cachedPaused = true;
     private bool _cachedMuted;
+    private bool _cachedPausedForCache;
     private double _cachedSpeed = 1;
 
     // 订阅句柄，换上下文时好脱钩
@@ -48,6 +58,7 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
     private EventHandler<MpvValueChangedEventArgs<double, double>>? _onSpeed;
     private EventHandler<MpvValueChangedEventArgs<bool, bool>>? _onPause;
     private EventHandler<MpvValueChangedEventArgs<bool, bool>>? _onMute;
+    private EventHandler<MpvValueChangedEventArgs<bool, bool>>? _onPausedForCache;
 
     /// <summary>状态快照（节流后）。</summary>
     public event EventHandler<PlaybackSnapshot>? StateChanged;
@@ -166,10 +177,14 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
     private void RaiseStateDependent()
     {
         OnPropertyChanged(nameof(IsPlaying));
+        OnPropertyChanged(nameof(ShowBigPlay));
         OnPropertyChanged(nameof(StateText));
     }
 
     public bool IsPlaying => _loaded && !IsPaused;
+
+    /// <summary>中央大播放键：只有暂停且没在缓冲时才出现，免得和「正在缓冲…」叠在一起。</summary>
+    public bool ShowBigPlay => IsPaused && !IsBuffering;
 
     public bool HasDuration => DurationSeconds > 0;
 
@@ -278,6 +293,7 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
         _onSpeed = (_, e) => { if (e.NewValue is { } v) _cachedSpeed = v; };
         _onPause = (_, e) => { if (e.NewValue is { } v) _cachedPaused = v; };
         _onMute = (_, e) => { if (e.NewValue is { } v) _cachedMuted = v; };
+        _onPausedForCache = (_, e) => { if (e.NewValue is { } v) _cachedPausedForCache = v; };
 
         ctx.FileLoaded += _onFileLoaded;
         ctx.EndFile += _onEndFile;
@@ -289,6 +305,11 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
         TrySubscribe(() => ctx.Speed.Changed += _onSpeed);
         TrySubscribe(() => ctx.Pause.Changed += _onPause);
         TrySubscribe(() => ctx.Mute.Changed += _onMute);
+        TrySubscribe(() => ctx.PausedForCache.Changed += _onPausedForCache);
+
+        // 网络源（HLS/m3u8）默认会“就近跳到关键帧”，拖到哪里不一定就到哪儿；
+        // 打开精确 seek 后绝对定位才会真的落在目标点。
+        TrySubscribe(() => ctx.HrSeek.Set(HrSeekOption.Yes));
 
         _syncTimer.Start();
 
@@ -316,6 +337,7 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
                 if (_onSpeed is not null) _hooked.Speed.Changed -= _onSpeed;
                 if (_onPause is not null) _hooked.Pause.Changed -= _onPause;
                 if (_onMute is not null) _hooked.Mute.Changed -= _onMute;
+                if (_onPausedForCache is not null) _hooked.PausedForCache.Changed -= _onPausedForCache;
             }
             catch
             {
@@ -384,6 +406,12 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
                 DurationSeconds = _cachedDuration;
 
             var pos = _cachedPosition;
+            if (_seekPending && !double.IsNaN(_seekPendingTarget))
+            {
+                // 跳转期间一律以目标位置为准：拖到哪儿，进度条就钉在哪儿，
+                // 直到 mpv 真的把播放头挪过去（或超时放弃）。
+                pos = _seekPendingTarget;
+            }
             if (pos >= 0 && Math.Abs(PositionSeconds - pos) > 0.05)
                 PositionSeconds = pos;
         }
@@ -393,7 +421,40 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
         if (Math.Abs(Speed - _cachedSpeed) > 0.001) Speed = _cachedSpeed;
         // 未加载时保留“已暂停/已结束”状态，别被 mpv 的 pause 值覆盖
         if (_loaded && IsPaused != _cachedPaused) IsPaused = _cachedPaused;
-        if (_loaded && IsBuffering && _cachedDuration > 0) IsBuffering = false;
+
+        // 拖动/跳转后的等待缓冲：播放头真正落到目标附近（或超时）才收起，
+        // 并且至少亮 0.7s，让“跳转中”这件事看得见，不闪一下就没了。
+        if (_seekPending)
+        {
+            var target = _seekPendingTarget;
+            var landed = !double.IsNaN(target) && Math.Abs(_cachedPosition - target) <= 1.5;
+
+            if (!double.IsNaN(target) && !landed && DateTime.UtcNow >= _seekRetryAt && _seekRetryAt > DateTime.MinValue)
+            {
+                // mpv 没动（HLS 常见：seek 被丢弃后仍上报旧 time-pos），补发一次定位，
+                // 最多 4 次，让画面自己走到拖到的地方，而不是把进度条拽回去。
+                if (_seekRetries < 4)
+                {
+                    _seekRetries++;
+                    _seekRetryAt = DateTime.UtcNow.AddSeconds(1.1);
+                    RequestSeek(target);
+                }
+            }
+
+            if (DateTime.UtcNow >= _seekPendingUntil
+                || (landed && DateTime.UtcNow >= _seekPendingMinUntil))
+            {
+                _seekPending = false;
+                _seekPendingTarget = double.NaN;
+                _seekRetryAt = DateTime.MinValue;
+            }
+        }
+
+        if (_loaded)
+        {
+            var buffering = _seekPending || _cachedPausedForCache;
+            if (IsBuffering != buffering) IsBuffering = buffering;
+        }
     }
 
     // ---------------- 控制 ----------------
@@ -521,11 +582,45 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
         if (seconds < 0) seconds = 0;
         if (DurationSeconds > 0) seconds = Math.Min(seconds, DurationSeconds);
 
-        try { Mpv?.Seek(seconds, SeekOption.Absolute).Invoke(); } catch { }
-
         PositionSeconds = seconds;
         _cachedPosition = seconds;
+
+        // 目标位置落地前一直显示“等待缓冲”，避免拖完画面还是旧的却没提示。
+        _seekPendingTarget = seconds;
+        _seekPending = _loaded;
+        _seekPendingUntil = DateTime.UtcNow.AddSeconds(12);
+        _seekPendingMinUntil = DateTime.UtcNow.AddMilliseconds(700);
+        _seekRetries = 0;
+        _seekRetryAt = DateTime.UtcNow.AddSeconds(1.1);
+        if (_loaded) IsBuffering = true;
+
+        RequestSeek(seconds);
         Emit();
+    }
+
+    /// <summary>
+    /// 真正下发定位。优先写 <c>time-pos</c> 属性（对 HLS/网络源更稳，mpv 会从目标点重新拉起缓冲），
+    /// 失败再退回 <c>seek</c> 命令；两种都按绝对位置，配合 hr-seek=yes 精确落点。
+    /// </summary>
+    private void RequestSeek(double seconds)
+    {
+        if (Mpv is null) return;
+
+        var ok = false;
+        try
+        {
+            Mpv.TimePos.Set(seconds);
+            ok = true;
+        }
+        catch
+        {
+            // 某些上下文在未加载文件时不接受 time-pos 写入，下面用 seek 命令兜底
+        }
+
+        if (!ok)
+        {
+            try { Mpv.Seek(seconds, SeekOption.Absolute).Invoke(); } catch { }
+        }
     }
 
     public void SeekToFraction(double fraction)
