@@ -1,904 +1,306 @@
 <arc:ArcWindow
-    Background="#0A0A0E"
-    Height="780"
-    MinHeight="620"
-    MinWidth="980"
-    Title="LunaTV.AI"
-    Width="1180"
+    Background="{DynamicResource LunaBg}"
+    Height="720"
+    Icon="avares://LunaTV.AI/Assets/lunatv.png"
+    MinHeight="600"
+    MinWidth="1000"
+    Title="LunaTV"
+    Width="1200"
     WindowStartupLocation="CenterScreen"
     d:DesignHeight="820"
-    d:DesignWidth="1260"
+    d:DesignWidth="1300"
     mc:Ignorable="d"
     x:Class="LunaTV.AI.Views.MainWindow"
     x:DataType="vm:MainViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
-    xmlns:conv="clr-namespace:LunaTV.AI.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:models="clr-namespace:LunaTV.AI.Models"
     xmlns:vm="clr-namespace:LunaTV.AI.ViewModels"
+    xmlns:views="clr-namespace:LunaTV.AI.Views"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-
-    <arc:ArcWindow.Styles>
-        <Style Selector="Border.movie-card">
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
-        <Style Selector="Border.movie-card:pointerover">
-            <Setter Property="BorderBrush" Value="#6B5BD6" />
-            <Setter Property="Background" Value="#191927" />
-        </Style>
-        <Style Selector="Border.history-row">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Border.history-row:pointerover">
-            <Setter Property="Background" Value="#171722" />
-        </Style>
-    </arc:ArcWindow.Styles>
-
-    <Grid>
-
-        <!--  ===== 主体：左侧栏 + 主搜索区 =====  -->
-        <Grid ColumnDefinitions="268,*">
-
-            <!--  左侧：Logo / 历史记录 / 配置入口  -->
-            <Border
-                Background="#0D0D13"
-                BorderBrush="#1B1B24"
-                BorderThickness="0,0,1,0"
-                Grid.Column="0">
-                <Grid Margin="18,18,16,14" RowDefinitions="Auto,*,Auto">
-
-                    <!--  Logo  -->
-                    <StackPanel Grid.Row="0" Spacing="12">
-                        <StackPanel Orientation="Horizontal" Spacing="11">
-                            <Border
-                                Background="#16121F"
-                                BorderBrush="#2E2440"
-                                BorderThickness="1"
-                                CornerRadius="11"
-                                Height="42"
-                                Width="42">
-                                <TextBlock
-                                    FontSize="19"
-                                    Foreground="#B9A6FF"
-                                    HorizontalAlignment="Center"
-                                    Text="✦"
-                                    VerticalAlignment="Center" />
-                            </Border>
-                            <StackPanel Spacing="1" VerticalAlignment="Center">
-                                <TextBlock
-                                    FontSize="17"
-                                    FontWeight="Bold"
-                                    Foreground="#F1EFFA"
-                                    Text="LunaTV" />
-                                <TextBlock
-                                    FontSize="10"
-                                    Foreground="#8C86A8"
-                                    Text="AI 观影助理" />
-                            </StackPanel>
-                        </StackPanel>
-
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Border
-                                Background="#12121A"
-                                BorderBrush="#23232F"
-                                BorderThickness="1"
-                                CornerRadius="999"
-                                HorizontalAlignment="Left"
-                                Padding="10,4">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <Ellipse
-                                        Fill="#34D399"
-                                        Height="6"
-                                        VerticalAlignment="Center"
-                                        Width="6" />
-                                    <TextBlock
-                                        FontSize="10.5"
-                                        Foreground="#A9A9B8"
-                                        Text="{Binding AiStateText}"
-                                        VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Border>
-                            <arc:Button
-                                Command="{Binding OpenSettingsCommand}"
-                                Grid.Column="1"
-                                Size="Small"
-                                ToolTip.Tip="设置"
-                                Variant="Ghost">
-                                <arc:ArcGlyph Data="{x:Static arc:ArcIcons.Settings}" Size="15" />
-                            </arc:Button>
-                        </Grid>
-
-                        <StackPanel Margin="2,0,0,0" Spacing="1">
-                            <TextBlock
-                                FontSize="9.5"
-                                Foreground="#5C5C6B"
-                                Text="{Binding SourceCaption}"
-                                TextTrimming="CharacterEllipsis" />
-                            <TextBlock
-                                FontSize="9.5"
-                                Foreground="#5C5C6B"
-                                Text="{Binding PlayerCaption}"
-                                TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-
-                        <Rectangle Fill="#1B1B24" Height="1" />
-                    </StackPanel>
-
-                    <!--  历史记录  -->
-                    <Grid
-                        Grid.Row="1"
-                        Margin="0,14,0,0"
-                        RowDefinitions="Auto,*">
-                        <Grid
-                            ColumnDefinitions="*,Auto"
-                            Grid.Row="0"
-                            Margin="2,0,2,8">
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <arc:ArcGlyph
-                                    Data="{x:Static arc:ArcIcons.Clock}"
-                                    Foreground="#6E6E80"
-                                    Size="13"
-                                    VerticalAlignment="Center" />
-                                <TextBlock
-                                    FontSize="11.5"
-                                    FontWeight="SemiBold"
-                                    Foreground="#9A9AAF"
-                                    Text="历史记录"
-                                    VerticalAlignment="Center" />
-                                <TextBlock
-                                    FontSize="10"
-                                    Foreground="#5E5E70"
-                                    Margin="1,0,0,0"
-                                    Text="{Binding HistoryCount}"
-                                    VerticalAlignment="Center" />
-                            </StackPanel>
-                            <arc:Button
-                                Command="{Binding ClearHistoryCommand}"
-                                Grid.Column="1"
-                                IsVisible="{Binding HasHistory}"
-                                Size="Small"
-                                ToolTip.Tip="清空历史"
-                                Variant="Ghost">
-                                <TextBlock FontSize="10" Text="清空" />
-                            </arc:Button>
-                        </Grid>
-
-                        <ScrollViewer
-                            Grid.Row="1"
-                            HorizontalScrollBarVisibility="Disabled"
-                            VerticalScrollBarVisibility="Auto">
-                            <StackPanel>
-                                <ItemsControl IsVisible="{Binding HasHistory}" ItemsSource="{Binding History}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="models:HistoryItem">
-                                            <Border
-                                                Classes="history-row"
-                                                CornerRadius="9"
-                                                Margin="0,1"
-                                                Padding="6"
-                                                PointerPressed="OnHistoryPressed"
-                                                Tag="{Binding}">
-                                                <Grid ColumnDefinitions="Auto,*">
-                                                    <Border
-                                                        Background="{Binding Converter={x:Static conv:CoverBrushConverter.Instance}}"
-                                                        ClipToBounds="True"
-                                                        CornerRadius="6"
-                                                        Height="46"
-                                                        Width="34">
-                                                        <TextBlock
-                                                            FontSize="13"
-                                                            FontWeight="Bold"
-                                                            Foreground="#FFFFFFB0"
-                                                            HorizontalAlignment="Center"
-                                                            Text="{Binding Converter={x:Static conv:InitialsConverter.Instance}}"
-                                                            VerticalAlignment="Center" />
-                                                    </Border>
-                                                    <StackPanel
-                                                        Grid.Column="1"
-                                                        Margin="9,0,0,0"
-                                                        Spacing="1"
-                                                        VerticalAlignment="Center">
-                                                        <TextBlock
-                                                            FontSize="12"
-                                                            FontWeight="SemiBold"
-                                                            Foreground="#E6E4F0"
-                                                            Text="{Binding Title}"
-                                                            TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock
-                                                            FontSize="10"
-                                                            Foreground="#7C7C8D"
-                                                            Text="{Binding Subtitle}"
-                                                            TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock
-                                                            FontSize="10"
-                                                            Foreground="#5E5E6E"
-                                                            Text="{Binding WatchedAt, Converter={x:Static conv:RelativeTimeConverter.Instance}}" />
-                                                    </StackPanel>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-
-                                <StackPanel
-                                    IsVisible="{Binding !HasHistory}"
-                                    Margin="4,18,4,0"
-                                    Spacing="6">
-                                    <TextBlock
-                                        FontSize="11"
-                                        Foreground="#6B6B7C"
-                                        Text="还没有播放记录" />
-                                    <TextBlock
-                                        FontSize="10"
-                                        Foreground="#505060"
-                                        Text="播放过的片子会出现在这里，点一下继续。"
-                                        TextWrapping="Wrap" />
-                                </StackPanel>
-                            </StackPanel>
-                        </ScrollViewer>
-                    </Grid>
-
-                    <!--  配置入口  -->
-                    <Border
-                        Background="#131320"
-                        BorderBrush="#232336"
-                        BorderThickness="1"
-                        CornerRadius="11"
-                        Grid.Row="2"
-                        Margin="0,10,0,0"
-                        Padding="4">
-                        <StackPanel>
-                            <arc:Button
-                                Command="{Binding OpenSettingsCommand}"
-                                HorizontalContentAlignment="Stretch"
-                                Variant="Ghost">
-                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,3">
-                                    <arc:ArcGlyph
-                                        Data="{x:Static arc:ArcIcons.Settings}"
-                                        Foreground="#A79BFF"
-                                        Size="14"
-                                        VerticalAlignment="Center" />
-                                    <StackPanel
-                                        Grid.Column="1"
-                                        Margin="10,0,0,0"
-                                        Spacing="1">
-                                        <TextBlock
-                                            FontSize="12"
-                                            FontWeight="SemiBold"
-                                            Foreground="#E3E1ED"
-                                            Text="设置" />
-                                        <TextBlock
-                                            FontSize="10"
-                                            Foreground="#6E6E80"
-                                            Text="AI · 影片源 · 播放器" />
-                                    </StackPanel>
-                                    <arc:ArcGlyph
-                                        Data="{x:Static arc:ArcIcons.ChevronRight}"
-                                        Foreground="#5B5B6C"
-                                        Grid.Column="2"
-                                        Size="14"
-                                        VerticalAlignment="Center" />
-                                </Grid>
-                            </arc:Button>
-                            <TextBlock
-                                FontSize="9"
-                                Foreground="#3F3F4D"
-                                HorizontalAlignment="Center"
-                                Margin="0,2,0,4"
-                                Text="LunaTV.AI · v0.0.1" />
-                        </StackPanel>
-                    </Border>
-                </Grid>
-            </Border>
-
-            <!--  主区：搜索框 + 结果 + Luna 状态  -->
-            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
-
-                <StackPanel
-                    Grid.Row="0"
-                    HorizontalAlignment="Center"
-                    Margin="40,34,40,0"
-                    MaxWidth="860"
-                    Spacing="14">
-
-                    <StackPanel HorizontalAlignment="Center" Spacing="6">
-                        <TextBlock
-                            FontSize="10"
-                            Foreground="#6C63A8"
-                            HorizontalAlignment="Center"
-                            LetterSpacing="2"
-                            Text="LUNA · 观影助理" />
-                        <TextBlock
-                            FontSize="26"
-                            FontWeight="Bold"
-                            Foreground="#F3F1FA"
-                            HorizontalAlignment="Center"
-                            Text="今晚，想看点什么？" />
-                    </StackPanel>
-
-                    <Border
-                        Background="#12121A"
-                        BorderBrush="#2A2A3A"
-                        BorderThickness="1"
-                        CornerRadius="15"
-                        Padding="6">
-                        <Grid ColumnDefinitions="Auto,*,Auto">
-                            <arc:ArcGlyph
-                                Data="{x:Static arc:ArcIcons.Sparkles}"
-                                Foreground="#8B7BFF"
-                                Grid.Column="0"
-                                Margin="14,0,4,0"
-                                Size="18"
-                                VerticalAlignment="Center" />
-                            <arc:Input
-                                Background="Transparent"
-                                BorderThickness="0"
-                                Grid.Column="1"
-                                KeyDown="OnSearchKeyDown"
-                                Placeholder="找一部诺兰的科幻片，或直接输入片名…"
-                                Size="Large"
-                                Text="{Binding SearchQuery, Mode=TwoWay}" />
-                            <arc:Button
-                                Command="{Binding SearchCommand}"
-                                Grid.Column="2"
-                                IsLoading="{Binding IsBusy}"
-                                Margin="6,3"
-                                Size="Large"
-                                Variant="Primary">
-                                <TextBlock FontWeight="SemiBold" Text="让 Luna 找" />
-                            </arc:Button>
-                        </Grid>
-                    </Border>
-
-                    <ItemsControl HorizontalAlignment="Center" ItemsSource="{Binding Suggestions}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="6" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <arc:Button
-                                    Click="OnSuggestionClick"
-                                    Size="Small"
-                                    Tag="{Binding}"
-                                    Variant="Ghost">
-                                    <TextBlock
-                                        FontSize="11"
-                                        Foreground="#8E8BA8"
-                                        Text="{Binding}" />
-                                </arc:Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-
-                <ScrollViewer
-                    Grid.Row="1"
-                    HorizontalScrollBarVisibility="Disabled"
-                    Margin="40,18,40,0"
-                    VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="14">
-                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasMovies}">
-                            <TextBlock
-                                FontSize="12"
-                                FontWeight="SemiBold"
-                                Foreground="#8D8D9F"
-                                Text="{Binding ResultCaption}" />
-                            <TextBlock
-                                FontSize="11"
-                                Foreground="#5B5B6C"
-                                Grid.Column="1"
-                                Text="{Binding Movies.Count, StringFormat='共 {0} 部'}" />
-                        </Grid>
-
-                        <ItemsControl IsVisible="{Binding HasMovies}" ItemsSource="{Binding Movies}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel ItemHeight="272" ItemWidth="190" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="models:Movie">
-                                    <Border
-                                        Background="#141420"
-                                        BorderBrush="#232332"
-                                        BorderThickness="1"
-                                        Classes="movie-card"
-                                        ClipToBounds="True"
-                                        CornerRadius="13"
-                                        Cursor="Hand"
-                                        Margin="0,0,10,10"
-                                        PointerPressed="OnMoviePressed"
-                                        Tag="{Binding}">
-                                        <Grid RowDefinitions="*,Auto">
-                                            <Border Background="{Binding Converter={x:Static conv:CoverBrushConverter.Instance}}" Grid.Row="0">
-                                                <Grid>
-                                                    <TextBlock
-                                                        FontSize="46"
-                                                        FontWeight="Bold"
-                                                        Foreground="#FFFFFF38"
-                                                        HorizontalAlignment="Center"
-                                                        Text="{Binding Converter={x:Static conv:InitialsConverter.Instance}}"
-                                                        VerticalAlignment="Center" />
-                                                    <Border
-                                                        Background="#00000055"
-                                                        CornerRadius="999"
-                                                        HorizontalAlignment="Left"
-                                                        Margin="9"
-                                                        Padding="7,2"
-                                                        VerticalAlignment="Top">
-                                                        <TextBlock
-                                                            FontSize="10"
-                                                            Foreground="#D8D8E6"
-                                                            Text="{Binding Genre}" />
-                                                    </Border>
-                                                    <Border
-                                                        Background="#00000066"
-                                                        CornerRadius="999"
-                                                        HorizontalAlignment="Right"
-                                                        Margin="9"
-                                                        Padding="7,2"
-                                                        VerticalAlignment="Bottom">
-                                                        <TextBlock
-                                                            FontSize="11"
-                                                            FontWeight="SemiBold"
-                                                            Foreground="#F5C86B"
-                                                            Text="{Binding Rating, StringFormat='★ {0:F1}'}" />
-                                                    </Border>
-                                                </Grid>
-                                            </Border>
-                                            <StackPanel
-                                                Grid.Row="1"
-                                                Margin="12,10,12,12"
-                                                Spacing="3">
-                                                <TextBlock
-                                                    FontSize="13.5"
-                                                    FontWeight="SemiBold"
-                                                    Foreground="#EFEDF7"
-                                                    Text="{Binding Title}"
-                                                    TextTrimming="CharacterEllipsis" />
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <TextBlock
-                                                        FontSize="10.5"
-                                                        Foreground="#7A7A8C"
-                                                        Text="{Binding Year, Converter={x:Static conv:YearConverter.Instance}}" />
-                                                    <TextBlock
-                                                        FontSize="10.5"
-                                                        Foreground="#7A7A8C"
-                                                        Text="{Binding Director}"
-                                                        TextTrimming="CharacterEllipsis" />
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <!--  空状态  -->
-                        <Border
-                            Background="#0F0F16"
-                            BorderBrush="#1E1E2A"
-                            BorderThickness="1"
-                            CornerRadius="14"
-                            IsVisible="{Binding !HasMovies}"
-                            MinHeight="220"
-                            Padding="30">
-                            <StackPanel
-                                HorizontalAlignment="Center"
-                                Spacing="10"
-                                VerticalAlignment="Center">
-                                <TextBlock
-                                    FontSize="30"
-                                    HorizontalAlignment="Center"
-                                    Text="🍿" />
-                                <TextBlock
-                                    FontSize="14"
-                                    FontWeight="SemiBold"
-                                    Foreground="#D6D3E4"
-                                    HorizontalAlignment="Center"
-                                    Text="片单还是空的" />
-                                <TextBlock
-                                    FontSize="11.5"
-                                    Foreground="#787888"
-                                    HorizontalAlignment="Center"
-                                    MaxWidth="380"
-                                    Text="{Binding AiMessage}"
-                                    TextAlignment="Center"
-                                    TextWrapping="Wrap" />
-                                <arc:Button
-                                    Command="{Binding OpenSettingsCommand}"
-                                    Margin="0,6,0,0"
-                                    Variant="Primary">
-                                    <TextBlock Text="去配置影片源" />
-                                </arc:Button>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-                </ScrollViewer>
-
-                <!--  Luna 一句话状态条  -->
-                <Border
-                    Background="#101017"
-                    BorderBrush="#1E1E2A"
-                    BorderThickness="0,1,0,0"
-                    Grid.Row="2"
-                    Padding="22,11">
-                    <Grid ColumnDefinitions="Auto,*,Auto">
-                        <Border
-                            Background="#1A1526"
-                            CornerRadius="999"
-                            Height="22"
+    <arc:ArcWindow.TitleBar>
+        <arc:TitleBar
+            Background="{DynamicResource LunaSide}"
+            BorderBrush="{DynamicResource LunaBorder}"
+            BorderThickness="0,0,0,1"
+            Foreground="{DynamicResource LunaText}"
+            Height="36"
+            Padding="10,0"
+            ShowTopmostButton="False">
+            <arc:TitleBar.Icon>
+                <Image
+                    Height="16"
+                    Source="avares://LunaTV.AI/Assets/lunatv.png"
+                    Width="16" />
+            </arc:TitleBar.Icon>
+            <arc:TitleBar.RightContent>
+                <Button
+                    Classes="title-theme"
+                    Click="OnThemeClick"
+                    Margin="4,0,10,0"
+                    ToolTip.Tip="{Binding ThemeLabel, StringFormat='当前：{0}，点击切换'}"
+                    x:Name="ThemeButton">
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Center">
+                        <Panel
+                            Height="12"
                             VerticalAlignment="Center"
-                            Width="22">
-                            <TextBlock
-                                FontSize="11"
-                                Foreground="#B9A6FF"
-                                HorizontalAlignment="Center"
-                                Text="✦"
-                                VerticalAlignment="Center" />
-                        </Border>
+                            Width="12">
+                            <Path
+                                Data="M12,3 A9,9 0 1 1 3,12 A6.6,6.6 0 1 0 12,3 Z"
+                                Fill="{DynamicResource LunaTextDim}"
+                                IsVisible="{Binding IsDarkTheme}"
+                                Stretch="Uniform" />
+                            <Path
+                                Data="M10,2 L10,18 M2,10 L18,10 M4,4 L16,16 M16,4 L4,16"
+                                IsVisible="{Binding !IsDarkTheme}"
+                                Stretch="Uniform"
+                                Stroke="{DynamicResource LunaTextDim}"
+                                StrokeThickness="1.5" />
+                        </Panel>
                         <TextBlock
-                            FontSize="12"
-                            Foreground="#A9A6BC"
-                            Grid.Column="1"
-                            Margin="10,0,10,0"
-                            Text="{Binding AiMessage}"
-                            TextTrimming="CharacterEllipsis"
+                            FontSize="11"
+                            Foreground="{DynamicResource LunaTextDim}"
+                            Text="{Binding ThemeLabel}"
                             VerticalAlignment="Center" />
-                        <TextBlock
-                            FontSize="10.5"
-                            Foreground="#6B8BFF"
-                            Grid.Column="2"
-                            IsVisible="{Binding IsBusy}"
-                            Text="Luna 正在读片单…"
-                            VerticalAlignment="Center" />
-                        <TextBlock
-                            FontSize="10.5"
-                            Foreground="#4F4F60"
-                            Grid.Column="2"
-                            IsVisible="{Binding !IsBusy}"
-                            Text="{Binding CurrentHint}"
-                            TextTrimming="CharacterEllipsis"
-                            VerticalAlignment="Center" />
-                    </Grid>
-                </Border>
-            </Grid>
-        </Grid>
+                    </StackPanel>
+                </Button>
+            </arc:TitleBar.RightContent>
+        </arc:TitleBar>
+    </arc:ArcWindow.TitleBar>
 
-        <!--  ===== 设置抽屉（覆盖层） =====  -->
-        <Grid Background="#B3000000" IsVisible="{Binding ShowSettings}">
-            <Border
-                Background="#0D0D14"
-                BorderBrush="#262633"
-                BorderThickness="1,0,0,0"
-                HorizontalAlignment="Right"
-                Width="470">
-                <Grid RowDefinitions="Auto,*,Auto">
-                    <Grid ColumnDefinitions="*,Auto" Margin="22,18,16,10">
-                        <StackPanel Spacing="3">
+    <Grid ColumnDefinitions="236,*">
+        <!--  ===== 左侧导航栏 =====  -->
+        <Border
+            Background="{DynamicResource LunaSide}"
+            BorderBrush="{DynamicResource LunaBorder}"
+            BorderThickness="0,0,1,0"
+            Grid.Column="0">
+            <Grid Margin="14,16,14,12" RowDefinitions="Auto,Auto,*,Auto">
+
+                <!--  品牌  -->
+                <StackPanel Grid.Row="0" Spacing="3" Margin="4,0,4,18">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Image
+                            Height="34"
+                            Source="avares://LunaTV.AI/Assets/lunatv.png"
+                            Width="34" />
+                        <StackPanel Spacing="0" VerticalAlignment="Center">
                             <TextBlock
                                 FontSize="16"
                                 FontWeight="Bold"
-                                Foreground="#F1EFFA"
-                                Text="设置" />
+                                Foreground="{DynamicResource LunaText}"
+                                Text="LunaTV" />
                             <TextBlock
-                                FontSize="10.5"
-                                Foreground="#6E6E80"
-                                Text="所有配置保存在本地 config.json" />
+                                FontSize="9.5"
+                                Foreground="{DynamicResource LunaTextMuted}"
+                                Text="AI 观影助理" />
                         </StackPanel>
-                        <arc:Button
-                            Command="{Binding CloseSettingsCommand}"
-                            Grid.Column="1"
-                            Size="Small"
-                            Variant="Ghost">
-                            <TextBlock FontSize="14" Text="✕" />
-                        </arc:Button>
-                    </Grid>
+                    </StackPanel>
+                </StackPanel>
 
-                    <ScrollViewer
-                        Grid.Row="1"
-                        HorizontalScrollBarVisibility="Disabled"
-                        VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="22,0,22,20" Spacing="18">
-
-                            <!--  AI  -->
-                            <StackPanel Spacing="8">
-                                <TextBlock
-                                    FontSize="11"
-                                    FontWeight="Bold"
-                                    Foreground="#A79BFF"
-                                    Text="AI · OpenAI 兼容接口" />
-                                <StackPanel Spacing="4">
-                                    <TextBlock
-                                        FontSize="10"
-                                        Foreground="#7C7C8C"
-                                        Text="BaseUrl" />
-                                    <arc:Input Placeholder="https://api.deepseek.com/v1" Text="{Binding Config.AiBaseUrl, Mode=TwoWay}" />
-                                </StackPanel>
-                                <StackPanel Spacing="4">
-                                    <TextBlock
-                                        FontSize="10"
-                                        Foreground="#7C7C8C"
-                                        Text="ApiKey" />
-                                    <arc:Input Placeholder="sk-..." Text="{Binding Config.AiApiKey, Mode=TwoWay}" />
-                                </StackPanel>
-                                <StackPanel Spacing="4">
-                                    <TextBlock
-                                        FontSize="10"
-                                        Foreground="#7C7C8C"
-                                        Text="模型" />
-                                    <arc:Input Placeholder="deepseek-chat" Text="{Binding Config.AiModel, Mode=TwoWay}" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <arc:Button
-                                        Command="{Binding TestAiCommand}"
-                                        IsLoading="{Binding IsTestingAi}"
-                                        Size="Small">
-                                        <TextBlock FontSize="11" Text="测试连接" />
-                                    </arc:Button>
-                                    <TextBlock
-                                        FontSize="10.5"
-                                        Foreground="#8B8B9C"
-                                        MaxWidth="300"
-                                        Text="{Binding SettingsStatus}"
-                                        TextWrapping="Wrap"
-                                        VerticalAlignment="Center" />
-                                </StackPanel>
-                                <TextBlock
-                                    FontSize="10"
-                                    Foreground="#565666"
-                                    Text="留空则使用本地规则解析，完全离线可用。"
-                                    TextWrapping="Wrap" />
-                            </StackPanel>
-
-                            <Rectangle Fill="#1B1B24" Height="1" />
-
-                            <!--  影片源  -->
-                            <StackPanel Spacing="8">
-                                <TextBlock
-                                    FontSize="11"
-                                    FontWeight="Bold"
-                                    Foreground="#7FD9E8"
-                                    Text="影片源 · 自定义 API" />
-                                <StackPanel Spacing="4">
-                                    <TextBlock
-                                        FontSize="10"
-                                        Foreground="#7C7C8C"
-                                        Text="接口根地址" />
-                                    <arc:Input Placeholder="https://your-server/api" Text="{Binding Config.MovieApiBaseUrl, Mode=TwoWay}" />
-                                </StackPanel>
-                                <StackPanel Spacing="4">
-                                    <TextBlock
-                                        FontSize="10"
-                                        Foreground="#7C7C8C"
-                                        Text="搜索路径模板（{q} / {page}）" />
-                                    <arc:Input Placeholder="/search?query={q}&amp;page={page}" Text="{Binding Config.MovieSearchPath, Mode=TwoWay}" />
-                                </StackPanel>
-                                <StackPanel Spacing="4">
-                                    <TextBlock
-                                        FontSize="10"
-                                        Foreground="#7C7C8C"
-                                        Text="结果数组路径" />
-                                    <arc:Input Placeholder="results / data.list" Text="{Binding Config.MovieItemsPath, Mode=TwoWay}" />
-                                </StackPanel>
-
-                                <TextBlock
-                                    FontSize="10"
-                                    Foreground="#6E6E80"
-                                    Margin="0,4,0,0"
-                                    Text="字段映射（填 JSON 里的键名，支持 a.b 嵌套）" />
-                                <Grid
-                                    ColumnDefinitions="*,*"
-                                    ColumnSpacing="8"
-                                    RowDefinitions="Auto,Auto,Auto,Auto,Auto"
-                                    RowSpacing="6">
-                                    <arc:Input
-                                        Grid.Column="0"
-                                        Grid.Row="0"
-                                        Placeholder="title"
-                                        Text="{Binding Config.FieldTitle, Mode=TwoWay}" />
-                                    <arc:Input
-                                        Grid.Column="1"
-                                        Grid.Row="0"
-                                        Placeholder="url"
-                                        Text="{Binding Config.FieldUrl, Mode=TwoWay}" />
-                                    <arc:Input
-                                        Grid.Column="0"
-                                        Grid.Row="1"
-                                        Placeholder="id"
-                                        Text="{Binding Config.FieldId, Mode=TwoWay}" />
-                                    <arc:Input
-                                        Grid.Column="1"
-                                        Grid.Row="1"
-                                        Placeholder="cover"
-                                        Text="{Binding Config.FieldCover, Mode=TwoWay}" />
-                                    <arc:Input
-                                        Grid.Column="0"
-                                        Grid.Row="2"
-                                        Placeholder="year"
-                                        Text="{Binding Config.FieldYear, Mode=TwoWay}" />
-                                    <arc:Input
-                                        Grid.Column="1"
-                                        Grid.Row="2"
-                                        Placeholder="rating"
-                                        Text="{Binding Config.FieldRating, Mode=TwoWay}" />
-                                    <arc:Input
-                                        Grid.Column="0"
-                                        Grid.Row="3"
-                                        Placeholder="genre"
-                                        Text="{Binding Config.FieldGenre, Mode=TwoWay}" />
-                                    <arc:Input
-                                        Grid.Column="1"
-                                        Grid.Row="3"
-                                        Placeholder="description"
-                                        Text="{Binding Config.FieldDescription, Mode=TwoWay}" />
-                                    <arc:Input
-                                        Grid.Column="0"
-                                        Grid.Row="4"
-                                        Placeholder="director"
-                                        Text="{Binding Config.FieldDirector, Mode=TwoWay}" />
-                                </Grid>
-                                <Grid
-                                    ColumnDefinitions="*,*"
-                                    ColumnSpacing="8"
-                                    RowDefinitions="Auto,Auto,Auto">
-                                    <TextBlock
-                                        FontSize="10"
-                                        Foreground="#7C7C8C"
-                                        Grid.Column="0"
-                                        Grid.Row="0"
-                                        Text="请求头名（可选）" />
-                                    <TextBlock
-                                        FontSize="10"
-                                        Foreground="#7C7C8C"
-                                        Grid.Column="1"
-                                        Grid.Row="0"
-                                        Text="请求头值（可选）" />
-                                    <arc:Input
-                                        Grid.Column="0"
-                                        Grid.Row="1"
-                                        Placeholder="X-Api-Key"
-                                        Text="{Binding Config.MovieApiHeaderName, Mode=TwoWay}" />
-                                    <arc:Input
-                                        Grid.Column="1"
-                                        Grid.Row="1"
-                                        Placeholder="你的 key"
-                                        Text="{Binding Config.MovieApiHeaderValue, Mode=TwoWay}" />
-                                </Grid>
-                            </StackPanel>
-
-                            <Rectangle Fill="#1B1B24" Height="1" />
-
-                            <!--  播放器  -->
-                            <StackPanel Spacing="8">
-                                <TextBlock
-                                    FontSize="11"
-                                    FontWeight="Bold"
-                                    Foreground="#F5C86B"
-                                    Text="外部播放器" />
-                                <StackPanel Spacing="4">
-                                    <TextBlock
-                                        FontSize="10"
-                                        Foreground="#7C7C8C"
-                                        Text="播放器路径" />
-                                    <arc:Input Placeholder="C:\Program Files\DAUM\PotPlayer\PotPlayerMini64.exe" Text="{Binding Config.PlayerPath, Mode=TwoWay}" />
-                                </StackPanel>
-                                <StackPanel Spacing="4">
-                                    <TextBlock
-                                        FontSize="10"
-                                        Foreground="#7C7C8C"
-                                        Text="启动参数（{url} / {title}）" />
-                                    <arc:Input Placeholder="&quot;{url}&quot;" Text="{Binding Config.PlayerArgs, Mode=TwoWay}" />
-                                </StackPanel>
-                                <TextBlock
-                                    FontSize="10"
-                                    Foreground="#565666"
-                                    Text="留空则用系统默认方式打开片源地址。"
-                                    TextWrapping="Wrap" />
-                            </StackPanel>
-
-                            <Rectangle Fill="#1B1B24" Height="1" />
-
-                            <!--  行为  -->
-                            <StackPanel Spacing="6">
-                                <TextBlock
-                                    FontSize="11"
-                                    FontWeight="Bold"
-                                    Foreground="#9BE8B8"
-                                    Text="行为" />
-                                <Grid
-                                    ColumnDefinitions="*,Auto"
-                                    RowDefinitions="Auto,Auto,Auto,Auto"
-                                    RowSpacing="4">
-                                    <TextBlock
-                                        FontSize="11"
-                                        Foreground="#B9B7C8"
-                                        Grid.Row="0"
-                                        Text="在应用内播放器里播放"
-                                        VerticalAlignment="Center" />
-                                    <arc:Switch
-                                        Grid.Column="1"
-                                        Grid.Row="0"
-                                        IsChecked="{Binding Config.UseEmbeddedPlayer, Mode=TwoWay}" />
-                                    <TextBlock
-                                        FontSize="11"
-                                        Foreground="#B9B7C8"
-                                        Grid.Row="1"
-                                        Text="记录播放历史"
-                                        VerticalAlignment="Center" />
-                                    <arc:Switch
-                                        Grid.Column="1"
-                                        Grid.Row="1"
-                                        IsChecked="{Binding Config.SaveHistory, Mode=TwoWay}" />
-                                    <TextBlock
-                                        FontSize="11"
-                                        Foreground="#B9B7C8"
-                                        Grid.Row="2"
-                                        Text="语音里说「播放」时自动开播"
-                                        VerticalAlignment="Center" />
-                                    <arc:Switch
-                                        Grid.Column="1"
-                                        Grid.Row="2"
-                                        IsChecked="{Binding Config.AutoPlayOnAi, Mode=TwoWay}" />
-                                    <TextBlock
-                                        FontSize="11"
-                                        Foreground="#B9B7C8"
-                                        Grid.Row="3"
-                                        Text="启动时加载热门"
-                                        VerticalAlignment="Center" />
-                                    <arc:Switch
-                                        Grid.Column="1"
-                                        Grid.Row="3"
-                                        IsChecked="{Binding Config.LoadTrendingOnStart, Mode=TwoWay}" />
-                                </Grid>
-                            </StackPanel>
-
-                            <Rectangle Fill="#1B1B24" Height="1" />
-
-                            <StackPanel Spacing="6">
-                                <TextBlock
-                                    FontSize="11"
-                                    FontWeight="Bold"
-                                    Foreground="#8B8B9C"
-                                    Text="数据" />
-                                <arc:Button Command="{Binding OpenDataFolderCommand}" Size="Small">
-                                    <TextBlock FontSize="11" Text="打开本地配置目录" />
-                                </arc:Button>
-                            </StackPanel>
-                        </StackPanel>
-                    </ScrollViewer>
-
-                    <Border
-                        BorderBrush="#1E1E2A"
-                        BorderThickness="0,1,0,0"
-                        Grid.Row="2"
-                        Padding="22,12">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock
-                                FontSize="10.5"
-                                Foreground="#5F5F70"
-                                Text="{Binding AiMessage}"
-                                TextTrimming="CharacterEllipsis"
+                <!--  导航  -->
+                <StackPanel
+                    Grid.Row="1"
+                    Spacing="2"
+                    Margin="0,0,0,14">
+                    <Button
+                        Classes="nav"
+                        Classes.active="{Binding IsDiscoverActive}"
+                        Click="OnNavClick"
+                        Tag="discover">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.Sparkles}"
+                                Foreground="{DynamicResource LunaAccent}"
+                                Size="15"
                                 VerticalAlignment="Center" />
-                            <StackPanel
+                            <TextBlock
+                                Classes="body"
+                                FontWeight="SemiBold"
+                                Text="发现"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        Classes="nav"
+                        Classes.active="{Binding IsHistoryPage}"
+                        Click="OnNavClick"
+                        Tag="history">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.Clock}"
+                                Foreground="{DynamicResource LunaTextDim}"
+                                Size="15"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                Classes="body"
+                                FontWeight="SemiBold"
                                 Grid.Column="1"
-                                Orientation="Horizontal"
-                                Spacing="8">
-                                <arc:Button Command="{Binding CloseSettingsCommand}" Size="Small">
-                                    <TextBlock Text="取消" />
-                                </arc:Button>
-                                <arc:Button Command="{Binding SaveSettingsCommand}" Variant="Primary">
-                                    <TextBlock FontWeight="SemiBold" Text="保存设置" />
-                                </arc:Button>
-                            </StackPanel>
+                                Text="播放记录"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource LunaTextMuted}"
+                                Grid.Column="2"
+                                Text="{Binding HistoryCount}"
+                                VerticalAlignment="Center" />
                         </Grid>
-                    </Border>
+                    </Button>
+
+                    <Button
+                        Classes="nav"
+                        Classes.active="{Binding IsDownloadsPage}"
+                        Click="OnNavClick"
+                        Tag="downloads">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <Path
+                                Data="M6,1 L6,8 M2,6 L6,10 L10,6 M1,13 L11,13"
+                                Height="14"
+                                Stroke="{DynamicResource LunaTextDim}"
+                                StrokeThickness="1.3"
+                                VerticalAlignment="Center"
+                                Width="12" />
+                            <TextBlock
+                                Classes="body"
+                                FontWeight="SemiBold"
+                                Grid.Column="1"
+                                Text="下载中心"
+                                VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+
+                    <Button
+                        Classes="nav"
+                        Classes.active="{Binding IsSettingsPage}"
+                        Click="OnNavClick"
+                        Tag="settings">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <arc:ArcGlyph
+                                Data="{x:Static arc:ArcIcons.Settings}"
+                                Foreground="{DynamicResource LunaTextDim}"
+                                Size="15"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                Classes="body"
+                                FontWeight="SemiBold"
+                                Text="设置"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!--  片源 / 播放器状态  -->
+                <StackPanel
+                    Grid.Row="2"
+                    Margin="6,0,6,0"
+                    Spacing="3"
+                    VerticalAlignment="Top">
+                    <TextBlock
+                        FontSize="9.5"
+                        Foreground="{DynamicResource LunaTextMuted}"
+                        Text="{Binding SourceCaption}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        FontSize="9.5"
+                        Foreground="{DynamicResource LunaTextMuted}"
+                        Text="{Binding PlayerCaption}"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        FontSize="9.5"
+                        Foreground="{DynamicResource LunaTextMuted}"
+                        Text="{Binding AiStateText}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+
+                <!--  底部：主题 + 版本  -->
+                <Border
+                    Background="{DynamicResource LunaTint}"
+                    BorderBrush="{DynamicResource LunaBorderSoft}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Grid.Row="3"
+                    Padding="4">
+                    <StackPanel>
+                        <Border
+                            Background="{DynamicResource LunaTint}"
+                            CornerRadius="8">
+                            <Button
+                                Classes="nav"
+                                Click="OnThemeClick"
+                                HorizontalContentAlignment="Center"
+                                Padding="0,8">
+                                <StackPanel
+                                    HorizontalAlignment="Center"
+                                    Margin="0,0,20,0"
+                                    Orientation="Horizontal"
+                                    Spacing="9">
+                                    <Panel
+                                        Height="14"
+                                        VerticalAlignment="Center"
+                                        Width="14">
+                                        <Path
+                                            Data="M12,2 A10,10 0 1 1 2,12 A7.5,7.5 0 1 0 12,2 Z"
+                                            Fill="{DynamicResource LunaTextDim}"
+                                            Height="14"
+                                            HorizontalAlignment="Center"
+                                            IsVisible="{Binding IsDarkTheme}"
+                                            VerticalAlignment="Center"
+                                            Width="14" />
+                                        <Path
+                                            Data="M10,2 L10,18 M2,10 L18,10 M3.6,3.6 L16.4,16.4 M16.4,3.6 L3.6,16.4"
+                                            Height="14"
+                                            HorizontalAlignment="Center"
+                                            IsVisible="{Binding !IsDarkTheme}"
+                                            Stroke="{DynamicResource LunaTextDim}"
+                                            StrokeThickness="1.3"
+                                            VerticalAlignment="Center"
+                                            Width="14" />
+                                    </Panel>
+                                    <StackPanel
+                                        Spacing="1"
+                                        VerticalAlignment="Center">
+                                        <TextBlock
+                                            FontSize="11.5"
+                                            FontWeight="SemiBold"
+                                            Foreground="{DynamicResource LunaText}"
+                                            HorizontalAlignment="Center"
+                                            Text="主题" />
+                                        <TextBlock
+                                            FontSize="9.5"
+                                            Foreground="{DynamicResource LunaTextMuted}"
+                                            HorizontalAlignment="Center"
+                                            Text="{Binding ThemeLabel}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Button>
+                        </Border>
+                        <TextBlock
+                            FontSize="9"
+                            Foreground="{DynamicResource LunaTextMuted}"
+                            HorizontalAlignment="Center"
+                            Margin="0,0,0,4"
+                            Text="LunaTV.AI · v0.0.1" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!--  ===== 内容区：页面在主窗口内切换 =====  -->
+        <Grid Background="{DynamicResource LunaBg}" Grid.Column="1">
+            <Grid>
+                <views:DiscoverView IsVisible="{Binding IsDiscoverPage}" />
+                <views:MovieDetailView IsVisible="{Binding IsDetailPage}" />
+                <views:HistoryView IsVisible="{Binding IsHistoryPage}" />
+                <Grid IsVisible="{Binding IsDownloadsPage}">
+                    <views:DownloadsView DataContext="{Binding Downloads}" />
                 </Grid>
-            </Border>
+                <views:SettingsView IsVisible="{Binding IsSettingsPage}" />
+            </Grid>
         </Grid>
     </Grid>
 </arc:ArcWindow>

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using LunaTV.AI.Models;
+using LunaTV.AI.Storage.Models;
 
 namespace LunaTV.AI.Services;
 

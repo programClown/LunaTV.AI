@@ -1,0 +1,267 @@
+<UserControl
+    x:Class="LunaTV.AI.Views.MovieDetailView"
+    x:DataType="vm:MainViewModel"
+    mc:Ignorable="d"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:controls="clr-namespace:LunaTV.AI.Controls"
+    xmlns:conv="clr-namespace:LunaTV.AI.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:layout="clr-namespace:Avalonia.Layout;assembly=Avalonia.Controls.ItemsRepeater"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:LunaTV.AI.ViewModels"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Styles>
+        <!--  剧集项用自绘 Border 叠选中态，避免依赖 ListBox 主题  -->
+    </UserControl.Styles>
+
+    <Grid Margin="34,18,34,14" RowDefinitions="Auto,*">
+
+        <!--  顶部：返回 + 片名 + 来源  -->
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Grid.Row="0">
+            <Button
+                Classes="chip"
+                Command="{Binding BackToDiscoverCommand}"
+                VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Path
+                        Data="M7,1.5 L2,6.5 L7,11.5"
+                        Height="9"
+                        Stretch="Uniform"
+                        Stroke="{DynamicResource LunaTextDim}"
+                        StrokeThickness="1.4"
+                        VerticalAlignment="Center"
+                        Width="9" />
+                    <TextBlock FontSize="11" Text="返回" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <TextBlock
+                FontSize="13"
+                FontWeight="SemiBold"
+                Foreground="{DynamicResource LunaText}"
+                Grid.Column="1"
+                Text="{Binding SelectedMovie.Title}"
+                TextTrimming="CharacterEllipsis"
+                VerticalAlignment="Center" />
+            <TextBlock
+                Classes="hint"
+                Grid.Column="2"
+                Text="{Binding SelectedMovie.Source}"
+                VerticalAlignment="Center" />
+        </Grid>
+
+        <ScrollViewer
+            Grid.Row="1"
+            HorizontalScrollBarVisibility="Disabled"
+            Margin="0,16,0,0">
+            <Grid ColumnDefinitions="292,*" ColumnSpacing="30">
+
+                <!--  左：封面 + 参数  -->
+                <StackPanel Grid.Column="0" Spacing="12">
+                    <Border
+                        Background="{Binding SelectedMovie, Converter={x:Static conv:CoverBrushConverter.Instance}}"
+                        ClipToBounds="True"
+                        CornerRadius="16"
+                        Height="386">
+                        <Grid>
+                            <TextBlock
+                                FontSize="60"
+                                FontWeight="Bold"
+                                Foreground="#FFFFFF30"
+                                HorizontalAlignment="Center"
+                                Text="{Binding SelectedMovie, Converter={x:Static conv:InitialsConverter.Instance}}"
+                                VerticalAlignment="Center" />
+                            <controls:RemoteImage
+                                IsHitTestVisible="False"
+                                SourceUri="{Binding SelectedMovie.CoverUrl}"
+                                Stretch="UniformToFill" />
+                        </Grid>
+                    </Border>
+
+                    <Border Classes="luna-panel" Padding="14,12">
+                        <StackPanel Spacing="7">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <TextBlock Classes="hint" Text="评分" />
+                                <TextBlock
+                                    FontSize="11.5"
+                                    FontWeight="SemiBold"
+                                    Foreground="#E8B25C"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    Text="{Binding SelectedMovie.Rating, StringFormat='★ {0:F1}'}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <TextBlock Classes="hint" Text="年份" />
+                                <TextBlock
+                                    FontSize="11.5"
+                                    Foreground="{DynamicResource LunaTextDim}"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    Text="{Binding SelectedMovie.Year}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <TextBlock Classes="hint" Text="类型" />
+                                <TextBlock
+                                    FontSize="11.5"
+                                    Foreground="{DynamicResource LunaTextDim}"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    Text="{Binding SelectedMovie.Genre}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <TextBlock Classes="hint" Text="地区" />
+                                <TextBlock
+                                    FontSize="11.5"
+                                    Foreground="{DynamicResource LunaTextDim}"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    Text="{Binding SelectedMovie.Area}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <TextBlock Classes="hint" Text="导演" />
+                                <TextBlock
+                                    FontSize="11.5"
+                                    Foreground="{DynamicResource LunaTextDim}"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    Text="{Binding SelectedMovie.Director}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <TextBlock Classes="hint" Text="演员" />
+                                <TextBlock
+                                    FontSize="11.5"
+                                    Foreground="{DynamicResource LunaTextDim}"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    Text="{Binding SelectedMovie.Actors}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <TextBlock Classes="hint" Text="片源" />
+                                <TextBlock
+                                    FontSize="11.5"
+                                    Foreground="{DynamicResource LunaAccent}"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Right"
+                                    Text="{Binding SelectedMovie.Source}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!--  右：标题、简介、操作、剧集  -->
+                <StackPanel Grid.Column="1" Spacing="12">
+                    <StackPanel Spacing="5">
+                        <TextBlock
+                            FontSize="23"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource LunaText}"
+                            Text="{Binding SelectedMovie.Title}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Classes="hint"
+                            Text="{Binding SelectedMovie.Caption}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button
+                            Command="{Binding PlaySelectedEpisodeCommand}"
+                            IsEnabled="{Binding !IsDetailLoading}"
+                            Padding="20,11"
+                            Theme="{StaticResource LunaPrimary}">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Path
+                                    Data="M2,1 L12,8 L2,15 Z"
+                                    Fill="#FFFFFF"
+                                    Height="11"
+                                    Stretch="Uniform"
+                                    VerticalAlignment="Center"
+                                    Width="11" />
+                                <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="播放选中集" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            Command="{Binding DownloadSelectedEpisodeCommand}"
+                            IsEnabled="{Binding !IsDetailLoading}"
+                            Padding="18,10"
+                            Theme="{StaticResource LunaSecondary}">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Path
+                                    Data="M6,1 L6,8 M2,6 L6,10 L10,6 M1,13 L11,13"
+                                    Height="13"
+                                    Stroke="{DynamicResource LunaTextDim}"
+                                    StrokeThickness="1.4"
+                                    VerticalAlignment="Center"
+                                    Width="11" />
+                                <TextBlock FontSize="12" Text="下载选中集" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <TextBlock
+                        Classes="hint"
+                        IsVisible="{Binding SelectedMovie, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Text="{Binding DetailStatus}" />
+
+                    <TextBlock
+                        Classes="section"
+                        Margin="0,6,0,0"
+                        Text="剧情简介" />
+                    <TextBlock
+                        FontSize="12.5"
+                        Foreground="{DynamicResource LunaTextDim}"
+                        LineHeight="19"
+                        Text="{Binding SelectedMovie.Description}"
+                        TextWrapping="Wrap" />
+
+                    <TextBlock
+                        Classes="section"
+                        Margin="0,8,0,0"
+                        Text="剧集 · 选中后点上方按钮播放或下载" />
+                    <ItemsRepeater ItemsSource="{Binding Episodes}">
+                        <ItemsRepeater.Layout>
+                            <layout:WrapLayout HorizontalSpacing="8" Orientation="Horizontal" VerticalSpacing="8" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="vm:EpisodeItem">
+                                <Grid
+                                    Cursor="Hand"
+                                    PointerPressed="OnEpisodeSelected"
+                                    Tag="{Binding}">
+                                    <Border
+                                        Background="{DynamicResource LunaTint}"
+                                        BorderBrush="{DynamicResource LunaBorderSoft}"
+                                        BorderThickness="1"
+                                        CornerRadius="8" />
+                                    <Border
+                                        Background="{DynamicResource LunaAccentSoft}"
+                                        BorderBrush="{DynamicResource LunaAccent}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        IsVisible="{Binding IsSelected}" />
+                                    <TextBlock
+                                        FontSize="11.5"
+                                        Foreground="{DynamicResource LunaTextDim}"
+                                        IsVisible="{Binding !IsSelected}"
+                                        Margin="13,6"
+                                        Text="{Binding Caption}" />
+                                    <TextBlock
+                                        FontSize="11.5"
+                                        FontWeight="SemiBold"
+                                        Foreground="{DynamicResource LunaText}"
+                                        IsVisible="{Binding IsSelected}"
+                                        Margin="13,6"
+                                        Text="{Binding Caption}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

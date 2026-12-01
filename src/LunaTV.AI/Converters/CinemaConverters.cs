@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
 using LunaTV.AI.Models;
+using LunaTV.AI.Storage.Models;
 
 namespace LunaTV.AI.Converters;
 

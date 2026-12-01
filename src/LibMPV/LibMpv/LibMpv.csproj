@@ -32,5 +32,6 @@
         <Content Remove="Core\bin\**" />
     </ItemGroup>
 
+
 	
 </Project>

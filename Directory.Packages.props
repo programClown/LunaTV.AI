@@ -1,20 +1,23 @@
 ﻿<Project>
-    <PropertyGroup>
-        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    </PropertyGroup>
-    <ItemGroup>
-        <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
-        <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
-        <PackageVersion Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
-        <PackageVersion Include="TKCode.Arc" Version="$(ArcVersion)" />
-        <PackageVersion Include="TKCode.Arc.Fonts" Version="$(ArcVersion)" />
-        <PackageVersion Include="TKCode.Spyglass.Agent" Version="0.2.3" />
-        <PackageVersion Include="NAudio" Version="2.2.1" />
-        <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-        <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
-        <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.12" />
-        <PackageVersion Include="ConfigureAwait.Fody" Version="3.4.0" />
-        <PackageVersion Include="HanumanInstitute.Validators" Version="2.1.2" />
-        <PackageVersion Include="ReactiveUI.Avalonia.Reactive" Version="12.1.9" />
-    </ItemGroup>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Controls.ItemsRepeater" Version="12.0.0" />
+    <PackageVersion Include="System.Speech" Version="8.0.0" />
+    <PackageVersion Include="TKCode.Arc" Version="$(ArcVersion)" />
+    <PackageVersion Include="TKCode.Arc.Fonts" Version="$(ArcVersion)" />
+    <PackageVersion Include="TKCode.Spyglass.Agent" Version="0.2.3" />
+    <PackageVersion Include="NAudio" Version="2.2.1" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.13" />
+    <PackageVersion Include="ConfigureAwait.Fody" Version="3.4.0" />
+    <PackageVersion Include="HanumanInstitute.Validators" Version="2.1.2" />
+    <PackageVersion Include="ReactiveUI.Avalonia.Reactive" Version="12.1.9" />
+  </ItemGroup>
 </Project>

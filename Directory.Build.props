@@ -23,6 +23,15 @@
           与反射元数据，Avalonia 的反射绑定、DI、动态工具参数才不会被裁掉；
         * 本项目自己的 DTO 由 Abstractions/AotJson.cs 的 source-gen 上下文覆盖。
     -->
+    <!--
+      AOT 开关：不要用命令行 -p:PublishAot=true —— 那是全局属性，会沿引用链传到
+      LibMpv 的 netstandard2.0 目标并触发 NETSDK1207（该框架不支持 ILC）。
+      改为传 -p:BuildAot=true，在这里按目标框架折算成 PublishAot。
+    -->
+    <PropertyGroup Condition="'$(BuildAot)' == 'true' and '$(TargetFramework)' != 'netstandard2.0'">
+        <PublishAot>true</PublishAot>
+    </PropertyGroup>
+
     <PropertyGroup Condition="'$(PublishAot)' == 'true'">
         <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
         <IlcGenerateCompleteTypeMetadata>true</IlcGenerateCompleteTypeMetadata>

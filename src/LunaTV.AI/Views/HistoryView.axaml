@@ -1,0 +1,146 @@
+<UserControl
+    x:Class="LunaTV.AI.Views.HistoryView"
+    x:DataType="vm:MainViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:controls="clr-namespace:LunaTV.AI.Controls"
+    xmlns:conv="clr-namespace:LunaTV.AI.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:layout="clr-namespace:Avalonia.Layout;assembly=Avalonia.Controls.ItemsRepeater"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:store="clr-namespace:LunaTV.AI.Storage.Models;assembly=LunaTV.AI.Storage"
+    xmlns:vm="clr-namespace:LunaTV.AI.ViewModels"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    d:DesignHeight="620"
+    d:DesignWidth="900"
+    mc:Ignorable="d">
+
+    <UserControl.Styles>
+        <Style Selector="Border.history-row">
+            <Setter Property="Background" Value="{DynamicResource LunaCard}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
+        </Style>
+        <Style Selector="Border.history-row:pointerover">
+            <Setter Property="BorderBrush" Value="{DynamicResource LunaAccent}" />
+            <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*">
+        <Grid
+            ColumnDefinitions="*,Auto"
+            Margin="24,20,24,10">
+            <StackPanel Spacing="2">
+                <TextBlock
+                    FontSize="19"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource LunaText}"
+                    Text="播放记录" />
+                <TextBlock
+                    Classes="hint"
+                    Text="{Binding HistoryCount, StringFormat='共 {0} 部，点一下接着上次的位置继续看。'}" />
+            </StackPanel>
+            <arc:Button
+                Command="{Binding ClearHistoryCommand}"
+                Grid.Column="1"
+                IsVisible="{Binding HasHistory}"
+                Size="Small"
+                Variant="Ghost"
+                VerticalAlignment="Center">
+                <TextBlock FontSize="11" Text="清空" />
+            </arc:Button>
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="24,0,24,16">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <ItemsRepeater ItemsSource="{Binding History}">
+                    <ItemsRepeater.Layout>
+                        <layout:StackLayout Spacing="8" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="store:HistoryItem">
+                            <Border
+                                Classes="history-row"
+                                BorderThickness="1"
+                                CornerRadius="11"
+                                Cursor="Hand"
+                                Padding="10"
+                                PointerPressed="OnHistoryPressed"
+                                Tag="{Binding}">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border
+                                        Background="{Binding Converter={x:Static conv:CoverBrushConverter.Instance}}"
+                                        ClipToBounds="True"
+                                        CornerRadius="8"
+                                        Height="58"
+                                        Width="42">
+                                        <Grid>
+                                            <TextBlock
+                                                FontSize="16"
+                                                FontWeight="Bold"
+                                                Foreground="#FFFFFFB0"
+                                                HorizontalAlignment="Center"
+                                                Text="{Binding Converter={x:Static conv:InitialsConverter.Instance}}"
+                                                VerticalAlignment="Center" />
+                                            <controls:RemoteImage IsHitTestVisible="False" SourceUri="{Binding CoverUrl}" Stretch="UniformToFill" />
+                                        </Grid>
+                                    </Border>
+
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        Spacing="3"
+                                        VerticalAlignment="Center">
+                                        <TextBlock
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Foreground="{DynamicResource LunaText}"
+                                            Text="{Binding Title}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            FontSize="10.5"
+                                            Foreground="{DynamicResource LunaTextMuted}"
+                                            Text="{Binding Subtitle}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            FontSize="10"
+                                            Foreground="{DynamicResource LunaTextMuted}"
+                                            Text="{Binding WatchedAt, Converter={x:Static conv:RelativeTimeConverter.Instance}}" />
+                                    </StackPanel>
+
+                                    <StackPanel
+                                        Grid.Column="2"
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        VerticalAlignment="Center">
+                                        <Button
+                                            Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PlayHistoryCommand}"
+                                            CommandParameter="{Binding}"
+                                            FontSize="11"
+                                            Padding="13,6"
+                                            Theme="{StaticResource LunaPrimary}">
+                                            <TextBlock FontSize="11" Text="继续看" />
+                                        </Button>
+                                        <arc:Button
+                                            Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemoveHistoryCommand}"
+                                            CommandParameter="{Binding}"
+                                            Size="Small"
+                                            Variant="Ghost">
+                                            <TextBlock FontSize="11" Text="删除" />
+                                        </arc:Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </ScrollViewer>
+
+            <arc:EmptyState
+                Description="播放过的片子会出现在这里，点一下就能接着看。"
+                IsVisible="{Binding !HasHistory}"
+                Label="历史"
+                Title="还没有播放记录"
+                VerticalAlignment="Center" />
+        </Grid>
+    </Grid>
+</UserControl>

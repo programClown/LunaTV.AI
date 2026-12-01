@@ -1,0 +1,384 @@
+<UserControl
+    x:Class="LunaTV.AI.Views.DiscoverView"
+    x:DataType="vm:MainViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:conv="clr-namespace:LunaTV.AI.Converters"
+    xmlns:controls="clr-namespace:LunaTV.AI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:layout="clr-namespace:Avalonia.Layout;assembly=Avalonia.Controls.ItemsRepeater"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:LunaTV.AI.Models"
+    xmlns:vm="clr-namespace:LunaTV.AI.ViewModels"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    d:DesignHeight="620"
+    d:DesignWidth="900"
+    mc:Ignorable="d">
+
+    <UserControl.Styles>
+        <Style Selector="Border.movie-card">
+            <Setter Property="Background" Value="{DynamicResource LunaCard}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <ScaleTransform ScaleX="1" ScaleY="1" />
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style Selector="Border.movie-card:pointerover">
+            <Setter Property="BorderBrush" Value="{DynamicResource LunaAccent}" />
+            <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <ScaleTransform ScaleX="1.05" ScaleY="1.05" />
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Panel.ZIndex" Value="10" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <StackPanel
+            Grid.Row="0"
+            HorizontalAlignment="Center"
+            Margin="40,28,40,0"
+            MaxWidth="860"
+            Spacing="12">
+
+            <StackPanel HorizontalAlignment="Center" Spacing="5">
+                <TextBlock
+                    FontSize="10"
+                    Foreground="{DynamicResource LunaAccent}"
+                    HorizontalAlignment="Center"
+                    LetterSpacing="2"
+                    Text="LUNA · 观影助理" />
+                <TextBlock
+                    FontSize="25"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource LunaText}"
+                    HorizontalAlignment="Center"
+                    Text="今晚，想看点什么？" />
+            </StackPanel>
+
+            <Border
+                Classes="luna-card"
+                Padding="6">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="2">
+                    <arc:ArcGlyph
+                        Data="{x:Static arc:ArcIcons.Sparkles}"
+                        Foreground="{DynamicResource LunaAccent}"
+                        Grid.Column="0"
+                        Margin="12,0,2,0"
+                        Size="17"
+                        VerticalAlignment="Center" />
+                    <Panel Grid.Column="1">
+                        <TextBox
+                            Background="Transparent"
+                            BorderThickness="0"
+                            CornerRadius="8"
+                            IsVisible="{Binding !IsListening}"
+                            KeyDown="OnSearchKeyDown"
+                            Padding="10,12"
+                            Text="{Binding SearchQuery, Mode=TwoWay}"
+                            Theme="{StaticResource LunaTextBox}"
+                            VerticalContentAlignment="Center"
+                            Watermark="找一部诺兰的科幻片，或直接输入片名…" />
+                        <!--  语音输入进行中：输入框换成波动条 + 提示，30 秒没声音自动退出  -->
+                        <Border
+                            CornerRadius="8"
+                            IsVisible="{Binding IsListening}"
+                            Padding="10,0">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <controls:VoiceWave
+                                    Fill="{DynamicResource LunaAccent}"
+                                    Height="18"
+                                    IsActive="{Binding IsListening}"
+                                    VerticalAlignment="Center"
+                                    Width="58" />
+                                <TextBlock
+                                    FontSize="12.5"
+                                    Foreground="{DynamicResource LunaText}"
+                                    Grid.Column="1"
+                                    Text="请说话，我在听…"
+                                    VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                    </Panel>
+
+                    <!--  语音输入  -->
+                    <Button
+                        Grid.Column="2"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Click="OnVoiceClick"
+                        CornerRadius="9"
+                        Cursor="Hand"
+                        Margin="2,0"
+                        Padding="9,6"
+                        ToolTip.Tip="按住说一句（需要系统语音识别）">
+                        <Panel Width="18" Height="18">
+                            <Path
+                                Data="M9,1 A3.6,3.6 0 0 1 12.6,4.6 L12.6,9 A3.6,3.6 0 0 1 5.4,9 L5.4,4.6 A3.6,3.6 0 0 1 9,1 Z"
+                                Fill="{DynamicResource LunaTextDim}"
+                                IsVisible="{Binding !IsListening}" />
+                            <Path
+                                Data="M2,9 A7,7 0 0 0 16,9 M9,16 L9,19 M5,19 L13,19"
+                                IsVisible="{Binding !IsListening}"
+                                Stroke="{DynamicResource LunaTextDim}"
+                                StrokeThickness="1.4" />
+                            <Border
+                                Background="{DynamicResource LunaAccent}"
+                                CornerRadius="4"
+                                Height="7"
+                                HorizontalAlignment="Center"
+                                IsVisible="{Binding IsListening}"
+                                VerticalAlignment="Center"
+                                Width="7" />
+                        </Panel>
+                    </Button>
+
+                    <Button
+                        Command="{Binding SearchCommand}"
+                        Grid.Column="3"
+                        IsEnabled="{Binding !IsBusy}"
+                        Margin="4,2,2,2"
+                        Padding="18,10"
+                        Theme="{StaticResource LunaPrimary}">
+                        <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="让 Luna 找" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <TextBlock
+                Classes="hint"
+                HorizontalAlignment="Center"
+                Text="{Binding VoiceHint}"
+                TextTrimming="CharacterEllipsis" />
+
+            <ItemsRepeater HorizontalAlignment="Center" ItemsSource="{Binding Suggestions}">
+                <ItemsRepeater.Layout>
+                    <layout:StackLayout Orientation="Horizontal" Spacing="6" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate>
+                        <arc:Button
+                            Click="OnSuggestionClick"
+                            Size="Small"
+                            Tag="{Binding}"
+                            Variant="Ghost">
+                            <TextBlock
+                                FontSize="11"
+                                Foreground="{DynamicResource LunaTextDim}"
+                                Text="{Binding}" />
+                        </arc:Button>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </StackPanel>
+
+        <ScrollViewer
+            Grid.Row="1"
+            HorizontalScrollBarVisibility="Disabled"
+            Margin="34,16,34,0"
+            Name="ResultScroll"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasMovies}">
+                    <TextBlock
+                        FontSize="12"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource LunaTextDim}"
+                        Text="{Binding ResultCaption}" />
+                    <TextBlock
+                        FontSize="11"
+                        Foreground="{DynamicResource LunaTextMuted}"
+                        Grid.Column="1"
+                        Text="{Binding TotalMovies, StringFormat='共 {0} 部'}" />
+                </Grid>
+
+                <ItemsRepeater IsVisible="{Binding HasMovies}" ItemsSource="{Binding Movies}">
+                    <ItemsRepeater.Layout>
+                        <layout:UniformGridLayout
+                            ItemsStretch="None"
+                            MinColumnSpacing="10"
+                            MinItemHeight="262"
+                            MinItemWidth="186"
+                            MinRowSpacing="10"
+                            Orientation="Horizontal" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="models:Movie">
+                            <Border
+                                Classes="movie-card"
+                                ClipToBounds="True"
+                                CornerRadius="12"
+                                Cursor="Hand"
+                                PointerPressed="OnMoviePressed"
+                                Tag="{Binding}">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <TransformOperationsTransition
+                                            Duration="0:0:0.16"
+                                            Easing="CubicEaseOut"
+                                            Property="RenderTransform" />
+                                    </Transitions>
+                                </Border.Transitions>
+                                <Grid RowDefinitions="*,Auto">
+                                    <Border
+                                        Background="{Binding Converter={x:Static conv:CoverBrushConverter.Instance}}"
+                                        Grid.Row="0">
+                                        <Grid>
+                                            <TextBlock
+                                                FontSize="44"
+                                                FontWeight="Bold"
+                                                Foreground="#FFFFFF38"
+                                                HorizontalAlignment="Center"
+                                                Text="{Binding Converter={x:Static conv:InitialsConverter.Instance}}"
+                                                VerticalAlignment="Center" />
+                                            <controls:RemoteImage
+                                                IsHitTestVisible="False"
+                                                SourceUri="{Binding CoverUrl}"
+                                                Stretch="UniformToFill" />
+                                            <Border
+                                                Background="#00000055"
+                                                CornerRadius="999"
+                                                HorizontalAlignment="Left"
+                                                Margin="9"
+                                                Padding="7,2"
+                                                VerticalAlignment="Top">
+                                                <TextBlock
+                                                    FontSize="10"
+                                                    Foreground="#D8D8E6"
+                                                    Text="{Binding Genre}" />
+                                            </Border>
+                                            <Border
+                                                Background="#00000066"
+                                                CornerRadius="999"
+                                                HorizontalAlignment="Right"
+                                                Margin="9"
+                                                Padding="7,2"
+                                                VerticalAlignment="Bottom">
+                                                <TextBlock
+                                                    FontSize="11"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="#F5C86B"
+                                                    Text="{Binding Rating, StringFormat='★ {0:F1}'}" />
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                    <StackPanel
+                                        Grid.Row="1"
+                                        Margin="12,9,12,11"
+                                        Spacing="2">
+                                        <TextBlock
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Foreground="{DynamicResource LunaText}"
+                                            Text="{Binding Title}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                            <TextBlock
+                                                FontSize="10.5"
+                                                Foreground="{DynamicResource LunaTextMuted}"
+                                                Text="{Binding Year, Converter={x:Static conv:YearConverter.Instance}}" />
+                                            <TextBlock
+                                                FontSize="10.5"
+                                                Foreground="{DynamicResource LunaTextMuted}"
+                                                Grid.Column="1"
+                                                HorizontalAlignment="Right"
+                                                Text="{Binding Source}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+
+                <!--  翻页：每页 16 部，四列四行；ZIndex 要高过 hover 放大的卡片  -->
+                <StackPanel
+                    HorizontalAlignment="Center"
+                    IsVisible="{Binding HasPages}"
+                    Margin="0,18,0,6"
+                    Orientation="Horizontal"
+                    Panel.ZIndex="20"
+                    Spacing="10">
+                    <Button
+                        Classes="chip"
+                        Command="{Binding PrevPageCommand}"
+                        IsEnabled="{Binding HasPrevPage}">
+                        <TextBlock FontSize="11" Text="‹ 上一页" />
+                    </Button>
+                    <TextBlock
+                        FontSize="11"
+                        Foreground="{DynamicResource LunaTextDim}"
+                        Text="{Binding PageText}"
+                        VerticalAlignment="Center" />
+                    <Button
+                        Classes="chip"
+                        Command="{Binding NextPageCommand}"
+                        IsEnabled="{Binding HasNextPage}">
+                        <TextBlock FontSize="11" Text="下一页 ›" />
+                    </Button>
+                </StackPanel>
+
+                <arc:EmptyState
+                    Description="{Binding AiMessage}"
+                    IsVisible="{Binding !HasMovies}"
+                    Label="片单"
+                    MinHeight="200"
+                    Title="片单还是空的" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border
+            Background="{DynamicResource LunaTint}"
+            BorderBrush="{DynamicResource LunaBorderSoft}"
+            BorderThickness="0,1,0,0"
+            Grid.Row="2"
+            Padding="22,10">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border
+                    Background="{DynamicResource LunaAccentSoft}"
+                    CornerRadius="999"
+                    Height="20"
+                    VerticalAlignment="Center"
+                    Width="20">
+                    <TextBlock
+                        FontSize="10"
+                        Foreground="{DynamicResource LunaAccent}"
+                        HorizontalAlignment="Center"
+                        Text="✦"
+                        VerticalAlignment="Center" />
+                </Border>
+                <TextBlock
+                    FontSize="12"
+                    Foreground="{DynamicResource LunaTextDim}"
+                    Grid.Column="1"
+                    Margin="9,0"
+                    Text="{Binding AiMessage}"
+                    TextTrimming="CharacterEllipsis"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    FontSize="10.5"
+                    Foreground="{DynamicResource LunaAccent}"
+                    Grid.Column="2"
+                    IsVisible="{Binding IsBusy}"
+                    Text="正在读片单…"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    FontSize="10.5"
+                    Foreground="{DynamicResource LunaTextMuted}"
+                    Grid.Column="2"
+                    IsVisible="{Binding !IsBusy}"
+                    Text="{Binding CurrentHint}"
+                    TextTrimming="CharacterEllipsis"
+                    VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -29,6 +29,6 @@ class Program
             .WithArcPixelFonts()
             .UseArc(arc => 
                 arc.UseArcControls()
-                    .WithTheme(t => t.Appearance(ArcAppearance.System).Accent(ArcAccentPreset.Neutral)))
+                    .WithTheme(t => t.Appearance(ArcAppearance.Dark).Accent(ArcAccentPreset.Neutral)))
             .LogToTrace();
 }

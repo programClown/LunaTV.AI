@@ -1,5 +1,6 @@
 using Avalonia.Threading;
 using LunaTV.AI.Models;
+using LunaTV.AI.Storage.Models;
 using LunaTV.AI.Views;
 
 namespace LunaTV.AI.Services;

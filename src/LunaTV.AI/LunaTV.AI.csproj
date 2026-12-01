@@ -4,26 +4,31 @@
         <RootNamespace>LunaTV.AI</RootNamespace>
         <AssemblyName>LunaTV.AI</AssemblyName>
         <ApplicationManifest>app.manifest</ApplicationManifest>
+        <ApplicationIcon>Assets\lunatv.ico</ApplicationIcon>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia"/>
-        <PackageReference Include="Avalonia.Desktop"/>
-        <PackageReference Include="Avalonia.Fonts.Inter"/>
+        <PackageReference Include="Avalonia" />
+        <PackageReference Include="Avalonia.Desktop" />
+        <PackageReference Include="Avalonia.Fonts.Inter" />
+        <PackageReference Include="Avalonia.Controls.ItemsRepeater" />
+        <PackageReference Include="System.Speech" />
         <PackageReference Include="TKCode.Arc" />
         <PackageReference Include="TKCode.Arc.Fonts" />
         <PackageReference Include="CommunityToolkit.Mvvm" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <PackageReference Include="TKCode.Spyglass.Agent" Condition="'$(Configuration)' == 'Debug'" />
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="Assets\" />
+        <AvaloniaResource Include="Assets\**" />
     </ItemGroup>
 
     <ItemGroup>
       <ProjectReference Include="..\LibMPV\LibMpv.Avalonia\LibMpv.Avalonia.csproj" />
+      <ProjectReference Include="..\LunaTV.AI.Cinema\LunaTV.AI.Cinema.csproj" />
+      <ProjectReference Include="..\LunaTV.AI.Storage\LunaTV.AI.Storage.csproj" />
     </ItemGroup>
 
     <ItemGroup>

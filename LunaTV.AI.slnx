@@ -1,5 +1,7 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/LunaTV.AI.Cinema/LunaTV.AI.Cinema.csproj" />
+    <Project Path="src/LunaTV.AI.Storage/LunaTV.AI.Storage.csproj" />
     <Project Path="src/LunaTV.AI/LunaTV.AI.csproj" />
   </Folder>
   <Folder Name="/src/LibMPV/">

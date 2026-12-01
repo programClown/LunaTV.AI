@@ -1,0 +1,113 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  通用样式：卡片、导航项、分区标题，颜色全部取自 Luna* 令牌  -->
+    <Style Selector="Border.luna-card">
+        <Setter Property="Background" Value="{DynamicResource LunaCard}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+    </Style>
+
+    <Style Selector="Border.luna-panel">
+        <Setter Property="Background" Value="{DynamicResource LunaTint}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorderSoft}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+    </Style>
+
+    <Style Selector="Button.nav">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Padding" Value="10,9" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
+    </Style>
+    <Style Selector="Button.nav.active /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource LunaNavActive}" />
+    </Style>
+
+    <Style Selector="Button.chip">
+        <Setter Property="Background" Value="{DynamicResource LunaTint}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorderSoft}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="9,5" />
+        <Setter Property="Foreground" Value="{DynamicResource LunaTextDim}" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.chip:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
+    </Style>
+
+    <!--  标题栏里的主题按钮：透明底，hover 走 Luna 令牌，深浅主题都协调  -->
+    <Style Selector="Button.title-theme">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="9,4" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.title-theme:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
+    </Style>
+
+    <!--  输入框：统一跟随 Luna 令牌，深浅主题都不刺眼  -->
+    <Style Selector="TextBox">
+        <Setter Property="Background" Value="{DynamicResource LunaTint}" />
+        <Setter Property="Foreground" Value="{DynamicResource LunaText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="CaretBrush" Value="{DynamicResource LunaText}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource LunaAccentSoft}" />
+    </Style>
+    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
+    </Style>
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{DynamicResource LunaTint}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LunaAccent}" />
+    </Style>
+
+    <!--  提示气泡：Arc 自带底色在深色下偏暗、文字对比不足，这里统一换成 Luna 卡片配色  -->
+    <Style Selector="ToolTip">
+        <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource LunaText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="MaxWidth" Value="360" />
+    </Style>
+    <Style Selector="ToolTip /template/ TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource LunaText}" />
+    </Style>
+
+    <Style Selector="TextBlock.section">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource LunaTextDim}" />
+    </Style>
+
+    <Style Selector="TextBlock.hint">
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="Foreground" Value="{DynamicResource LunaTextMuted}" />
+    </Style>
+
+    <Style Selector="TextBlock.body">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource LunaText}" />
+    </Style>
+</Styles>

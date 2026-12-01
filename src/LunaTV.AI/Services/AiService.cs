@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LunaTV.AI.Models;
+using LunaTV.AI.Storage.Models;
 
 namespace LunaTV.AI.Services;
 
@@ -41,8 +42,8 @@ public sealed class AiService : IAIService
             var sw = Stopwatch.StartNew();
             var content = await ChatAsync(config,
                 [
-                    new { role = "system", content = SystemPrompt },
-                    new { role = "user", content = text }
+                    new ChatMessage("system", SystemPrompt),
+                    new ChatMessage("user", text)
                 ], ct);
             sw.Stop();
 
@@ -85,7 +86,7 @@ public sealed class AiService : IAIService
         {
             var sw = Stopwatch.StartNew();
             var answer = await ChatAsync(config,
-                [new { role = "user", content = "只回复两个字：在线" }], ct, maxTokens: 16);
+                [new ChatMessage("user", "只回复两个字：在线")], ct, maxTokens: 16);
             sw.Stop();
             return $"连接成功 · {config.AiModel} · {sw.ElapsedMilliseconds} ms · 返回「{answer.Trim()}」";
         }
@@ -95,19 +96,15 @@ public sealed class AiService : IAIService
         }
     }
 
-    private static async Task<string> ChatAsync(AppConfig config, object[] messages, CancellationToken ct, int maxTokens = 512)
+    private static async Task<string> ChatAsync(AppConfig config, ChatMessage[] messages, CancellationToken ct, int maxTokens = 512)
     {
         var endpoint = config.AiBaseUrl.TrimEnd('/');
         if (!endpoint.Contains("/chat/completions", StringComparison.OrdinalIgnoreCase))
             endpoint += "/chat/completions";
 
-        var payload = JsonSerializer.Serialize(new
-        {
-            model = config.AiModel,
-            temperature = 0.3,
-            max_tokens = maxTokens,
-            messages
-        });
+        var payload = JsonSerializer.Serialize(
+            new ChatCompletionRequest(config.AiModel, 0.3, maxTokens, messages),
+            AiJsonContext.Default.ChatCompletionRequest);
 
         using var req = new HttpRequestMessage(HttpMethod.Post, endpoint)
         {

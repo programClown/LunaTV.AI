@@ -13,7 +13,7 @@ namespace LunaTV.AI.Views;
 /// 播放器窗口：一层无边框外壳，真正的播放界面在 <see cref="PlayerView"/> 里，
 /// 这个外壳也可以被任意宿主复用（PlayerView 自身不依赖窗口）。
 /// </summary>
-public partial class MpvPlayerWindow : Window
+public partial class MpvPlayerWindow : TKCode.Arc.ArcWindow
 {
     private readonly MpvPlayerWindowModel _model;
 
