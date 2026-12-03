@@ -18,6 +18,12 @@ public sealed class CinemaSearchOptions
     /// <summary>是否允许成人源参与搜索，默认关闭。</summary>
     public bool AllowAdult { get; init; }
 
+    /// <summary>
+    /// 只要成人片源：搜索范围限定在 🔞 源里，和「普通搜索」互斥。
+    /// 为 false 时是否含成人由 <see cref="AllowAdult"/> 决定。
+    /// </summary>
+    public bool AdultOnly { get; init; }
+
     /// <summary>是否按标题相关性剔除无关条目，默认开启。</summary>
     public bool FilterIrrelevant { get; init; } = true;
 

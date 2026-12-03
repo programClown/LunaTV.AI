@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -6,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using LunaTV.AI.Services;
 using LunaTV.AI.Storage;
 using LunaTV.AI.Storage.Models;
+using TKCode.Arc;
 
 namespace LunaTV.AI.ViewModels;
 
@@ -40,6 +42,7 @@ public sealed partial class DownloadRow : ObservableObject
     [ObservableProperty] private string _percentText = string.Empty;
     [ObservableProperty] private double _progress;
     [ObservableProperty] private IBrush _statusBrush = QueuedBrush;
+    [ObservableProperty] private BadgeTone _statusTone = BadgeTone.Neutral;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _canRetry;
     [ObservableProperty] private bool _canOpen;
@@ -67,6 +70,14 @@ public sealed partial class DownloadRow : ObservableObject
             DownloadStatus.Failed => FailBrush,
             DownloadStatus.Canceled => FailBrush,
             _ => QueuedBrush
+        };
+
+        StatusTone = _job.Status switch
+        {
+            DownloadStatus.Running => BadgeTone.Info,
+            DownloadStatus.Completed => BadgeTone.Success,
+            DownloadStatus.Failed or DownloadStatus.Canceled => BadgeTone.Danger,
+            _ => BadgeTone.Neutral
         };
 
         Progress = _job.Progress * 100;
@@ -137,14 +148,15 @@ public sealed partial class DownloadsViewModel : ObservableObject
     [ObservableProperty] private string _status = string.Empty;
     [ObservableProperty] private bool _hasRows;
 
-    public async Task InitializeAsync()
+    public async Task InitializeAsync(AppConfig? shared = null)
     {
         if (_initialized) return;
         _initialized = true;
 
         _loading = true;
 
-        _config = await _configStore.LoadAsync();
+        // 与主界面共用同一个配置实例：各持一份副本时，任一侧保存都会把另一侧的改动覆盖掉。
+        _config = shared ?? await _configStore.LoadAsync();
         _service.SetMaxConcurrency(_config.MaxConcurrentDownloads);
         Concurrency = _service.MaxConcurrency;
         ConcurrencyText = Concurrency.ToString();
@@ -250,8 +262,21 @@ public sealed partial class DownloadsViewModel : ObservableObject
         Flash($"同时下载上限已设为 {value}。");
     }
 
-    partial void OnConcurrencyTextChanged(string value)
+    /// <summary>给 Arc NumberField 用的桥接值（1–5）。</summary>
+    public decimal ConcurrencyValue
     {
+        get => Concurrency;
+        set
+        {
+            var clamped = (int)Math.Clamp(value, 1, 5);
+            if (ConcurrencyText != clamped.ToString(CultureInfo.InvariantCulture))
+                ConcurrencyText = clamped.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+
+    partial void OnConcurrencyChanged(int value) => OnPropertyChanged(nameof(ConcurrencyValue));
+
+    partial void OnConcurrencyTextChanged(string value)    {
         if (_loading) return;
 
         var text = value.Trim();

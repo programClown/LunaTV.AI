@@ -21,38 +21,25 @@
             <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
         </Style>
         <Style Selector="Border.history-row:pointerover">
-            <Setter Property="BorderBrush" Value="{DynamicResource LunaAccent}" />
             <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LunaAccent}" />
         </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,*">
-        <Grid
-            ColumnDefinitions="*,Auto"
-            Margin="24,20,24,10">
-            <StackPanel Spacing="2">
-                <TextBlock
-                    FontSize="19"
-                    FontWeight="Bold"
-                    Foreground="{DynamicResource LunaText}"
-                    Text="播放记录" />
-                <TextBlock
-                    Classes="hint"
-                    Text="{Binding HistoryCount, StringFormat='共 {0} 部，点一下接着上次的位置继续看。'}" />
-            </StackPanel>
-            <arc:Button
-                Command="{Binding ClearHistoryCommand}"
-                Grid.Column="1"
-                IsVisible="{Binding HasHistory}"
-                Size="Small"
-                Variant="Ghost"
-                VerticalAlignment="Center">
-                <TextBlock FontSize="11" Text="清空" />
-            </arc:Button>
-        </Grid>
+    <Grid RowDefinitions="Auto,*,Auto">
+        <arc:PageHeader
+            Description="点一下任意一部，就接着上次的位置继续看。"
+            Grid.Row="0"
+            IsHeaderOnly="True"
+            Size="Small"
+            Title="播放记录">
+            <arc:PageHeader.Meta>
+                <TextBlock Text="{Binding HistoryCount, StringFormat='共 {0} 部'}" />
+            </arc:PageHeader.Meta>
+        </arc:PageHeader>
 
-        <Grid Grid.Row="1" Margin="24,0,24,16">
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Grid Grid.Row="1" Margin="24,4,24,0">
+            <arc:ScrollArea IsVisible="{Binding HasHistory}">
                 <ItemsRepeater ItemsSource="{Binding History}">
                     <ItemsRepeater.Layout>
                         <layout:StackLayout Spacing="8" />
@@ -62,7 +49,7 @@
                             <Border
                                 Classes="history-row"
                                 BorderThickness="1"
-                                CornerRadius="11"
+                                CornerRadius="12"
                                 Cursor="Hand"
                                 Padding="10"
                                 PointerPressed="OnHistoryPressed"
@@ -112,35 +99,48 @@
                                         Orientation="Horizontal"
                                         Spacing="6"
                                         VerticalAlignment="Center">
-                                        <Button
+                                        <arc:Button
                                             Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PlayHistoryCommand}"
                                             CommandParameter="{Binding}"
-                                            FontSize="11"
-                                            Padding="13,6"
-                                            Theme="{StaticResource LunaPrimary}">
-                                            <TextBlock FontSize="11" Text="继续看" />
-                                        </Button>
+                                            Content="继续看"
+                                            Size="Small" />
                                         <arc:Button
                                             Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemoveHistoryCommand}"
                                             CommandParameter="{Binding}"
+                                            Content="删除"
                                             Size="Small"
-                                            Variant="Ghost">
-                                            <TextBlock FontSize="11" Text="删除" />
-                                        </arc:Button>
+                                            Variant="Ghost" />
                                     </StackPanel>
                                 </Grid>
                             </Border>
                         </DataTemplate>
                     </ItemsRepeater.ItemTemplate>
                 </ItemsRepeater>
-            </ScrollViewer>
+            </arc:ScrollArea>
 
             <arc:EmptyState
                 Description="播放过的片子会出现在这里，点一下就能接着看。"
+                Icon="{x:Static arc:ArcIcons.Clock}"
                 IsVisible="{Binding !HasHistory}"
                 Label="历史"
                 Title="还没有播放记录"
                 VerticalAlignment="Center" />
         </Grid>
+
+        <Border
+            Background="{DynamicResource LunaTint}"
+            BorderBrush="{DynamicResource LunaBorderSoft}"
+            BorderThickness="0,1,0,0"
+            Grid.Row="2"
+            IsVisible="{Binding HasHistory}"
+            Margin="0,12,0,0"
+            Padding="24,10">
+            <arc:Button
+                Command="{Binding ClearHistoryCommand}"
+                Content="清空播放记录"
+                HorizontalAlignment="Right"
+                Size="Small"
+                Variant="Ghost" />
+        </Border>
     </Grid>
 </UserControl>

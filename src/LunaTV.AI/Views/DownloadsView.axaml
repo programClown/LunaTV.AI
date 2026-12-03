@@ -1,114 +1,106 @@
 <UserControl
+    d:DesignHeight="620"
+    d:DesignWidth="900"
+    mc:Ignorable="d"
     x:Class="LunaTV.AI.Views.DownloadsView"
     x:DataType="vm:DownloadsViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
-    xmlns:controls="clr-namespace:LunaTV.AI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:layout="clr-namespace:Avalonia.Layout;assembly=Avalonia.Controls.ItemsRepeater"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="clr-namespace:LunaTV.AI.ViewModels"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    d:DesignHeight="620"
-    d:DesignWidth="900"
-    mc:Ignorable="d">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <UserControl.Styles>
-        <Style Selector="Button.chip">
-            <Setter Property="Background" Value="{DynamicResource LunaTint}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="7" />
-            <Setter Property="Foreground" Value="{DynamicResource LunaText}" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Padding" Value="11,5" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.chip:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
-        </Style>
-    </UserControl.Styles>
+    <Grid Margin="8,0" RowDefinitions="Auto,Auto,*,Auto">
 
-    <Grid RowDefinitions="Auto,*,Auto">
+        <arc:PageHeader
+            Description="粘贴 m3u8 / mp4 直链即可入队；也可以从发现页的电影卡里直接下载。"
+            Grid.Row="0"
+            IsHeaderOnly="True"
+            Size="Small"
+            Title="下载中心">
+            <arc:PageHeader.Meta>
+                <TextBlock Text="{Binding Summary}" />
+            </arc:PageHeader.Meta>
+        </arc:PageHeader>
 
         <!--  新建下载  -->
         <Border
             Classes="luna-card"
-            Grid.Row="0"
-            Margin="20,18,20,10"
-            Padding="16,14">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" RowDefinitions="Auto,Auto" RowSpacing="10">
+            Grid.Row="1"
+            Margin="0,8"
+            Padding="12,10">
+            <Grid
+                ColumnDefinitions="*,Auto"
+                ColumnSpacing="10"
+                RowDefinitions="Auto,Auto"
+                RowSpacing="10">
 
-                <TextBox Theme="{StaticResource LunaTextBox}"
+                <arc:Input
                     KeyDown="OnUrlKeyDown"
-                    Watermark="粘贴 m3u8 / mp4 直链，回车即开始下载"
+                    Placeholder="粘贴 m3u8 / mp4 直链，回车即开始下载"
                     Text="{Binding NewUrl, Mode=TwoWay}" />
 
-                <Button
+                <arc:Button
                     Command="{Binding StartManualCommand}"
+                    Content="开始下载"
                     Grid.Column="1"
-                    Theme="{StaticResource LunaPrimary}">
-                    <TextBlock FontWeight="SemiBold" Text="开始下载" />
-                </Button>
+                    Grid.Row="0"
+                    Variant="Primary" />
 
                 <Grid
-                    Grid.Row="1"
-                    ColumnDefinitions="Auto,Auto,*,Auto"
-                    ColumnSpacing="8">
-                    <TextBlock
-                        Classes="hint"
-                        Text="标题"
-                        VerticalAlignment="Center" />
-                    <TextBox Theme="{StaticResource LunaTextBox}"
-                        Grid.Column="1"
-                        Watermark="可留空，自动用链接里的名字"
+                    ColumnDefinitions="Auto,Auto,Auto,*,Auto"
+                    ColumnSpacing="12"
+                    Grid.Column="0"
+                    Grid.Row="1">
+                    <arc:Input
+                        Grid.Column="0"
+                        Label="影视名称"
+                        Placeholder="可留空，自动用链接里的名字"
                         Text="{Binding NewTitle, Mode=TwoWay}"
-                        Width="230" />
+                        Width="220" />
+
+                    <arc:NumberField
+                        Grid.Column="1"
+                        Label="同时下载"
+                        Maximum="5"
+                        Minimum="1"
+                        Size="Small"
+                        Suffix="  个"
+                        Value="{Binding ConcurrencyValue, Mode=TwoWay}"
+                        Width="160" />
 
                     <StackPanel
                         Grid.Column="2"
                         Orientation="Horizontal"
-                        Spacing="8">
+                        Spacing="8"
+                        VerticalAlignment="Center">
                         <TextBlock
                             Classes="hint"
-                            Text="同时下载"
-                            VerticalAlignment="Center" />
-                        <TextBox Theme="{StaticResource LunaTextBox}"
-                            Text="{Binding ConcurrencyText, Mode=TwoWay}"
-                            Width="52" />
-                        <TextBlock
-                            Classes="hint"
-                            Foreground="{DynamicResource LunaTextMuted}"
-                            Text="个（1–5）"
-                            VerticalAlignment="Center" />
-                    </StackPanel>
-
-                    <StackPanel
-                        Grid.Column="3"
-                        Orientation="Horizontal"
-                        Spacing="8">
-                        <TextBlock
-                            Classes="hint"
-                            Foreground="{DynamicResource LunaTextMuted}"
+                            MaxWidth="220"
                             Text="{Binding SaveDirectory}"
                             TextTrimming="CharacterEllipsis"
                             ToolTip.Tip="{Binding SaveDirectory}"
-                            VerticalAlignment="Center"
-                            Width="200" />
-                        <Button Classes="chip" Click="OnPickFolderClick">
-                            <TextBlock Text="更换目录" />
-                        </Button>
-                        <Button Classes="chip" Command="{Binding ClearFinishedCommand}">
-                            <TextBlock Text="清理已完成" />
-                        </Button>
+                            VerticalAlignment="Center" />
+                        <arc:Button
+                            Click="OnPickFolderClick"
+                            Content="更换目录"
+                            Size="Small"
+                            Variant="Secondary" />
+                        <arc:Button
+                            Command="{Binding ClearFinishedCommand}"
+                            Content="清理已完成"
+                            Size="Small"
+                            Variant="Ghost" />
                     </StackPanel>
                 </Grid>
             </Grid>
         </Border>
 
         <!--  任务列表  -->
-        <Grid Grid.Row="1" Margin="20,4,20,6">
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Grid Grid.Row="2">
+            <arc:ScrollArea IsVisible="{Binding HasRows}">
                 <ItemsRepeater ItemsSource="{Binding Rows}">
                     <ItemsRepeater.Layout>
                         <layout:StackLayout Spacing="10" />
@@ -119,107 +111,87 @@
                                 Background="{DynamicResource LunaCard}"
                                 BorderBrush="{DynamicResource LunaBorder}"
                                 BorderThickness="1"
-                                CornerRadius="11"
-                                Padding="14,12">
-                                <Grid ColumnDefinitions="3,*" ColumnSpacing="13">
-                                    <Border
-                                        Background="{Binding StatusBrush}"
-                                        CornerRadius="2"
-                                        Width="3" />
+                                CornerRadius="12"
+                                Padding="12,10">
+                                <StackPanel Spacing="9">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                                        <TextBlock
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Foreground="{DynamicResource LunaText}"
+                                            Text="{Binding Title}"
+                                            TextTrimming="CharacterEllipsis"
+                                            VerticalAlignment="Center" />
+                                        <arc:Badge
+                                            Content="{Binding StatusText}"
+                                            Grid.Column="1"
+                                            Size="Small"
+                                            Tone="{Binding StatusTone}"
+                                            VerticalAlignment="Center" />
+                                        <StackPanel
+                                            Grid.Column="2"
+                                            Orientation="Horizontal"
+                                            Spacing="6">
+                                            <arc:Button
+                                                Command="{Binding $parent[UserControl].((vm:DownloadsViewModel)DataContext).CancelCommand}"
+                                                CommandParameter="{Binding Id}"
+                                                Content="取消"
+                                                IsVisible="{Binding IsBusy}"
+                                                Size="Small"
+                                                Variant="Secondary" />
+                                            <arc:Button
+                                                Command="{Binding $parent[UserControl].((vm:DownloadsViewModel)DataContext).RetryCommand}"
+                                                CommandParameter="{Binding Id}"
+                                                Content="重试"
+                                                IsVisible="{Binding CanRetry}"
+                                                Size="Small"
+                                                Variant="Secondary" />
+                                            <arc:Button
+                                                Command="{Binding $parent[UserControl].((vm:DownloadsViewModel)DataContext).OpenCommand}"
+                                                CommandParameter="{Binding Id}"
+                                                Content="打开"
+                                                IsVisible="{Binding CanOpen}"
+                                                Size="Small" />
+                                            <arc:Button
+                                                Command="{Binding $parent[UserControl].((vm:DownloadsViewModel)DataContext).RemoveCommand}"
+                                                CommandParameter="{Binding Id}"
+                                                Content="移除"
+                                                Size="Small"
+                                                Variant="Ghost" />
+                                        </StackPanel>
+                                    </Grid>
 
-                                    <StackPanel Grid.Column="1" Spacing="8">
-                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-                                            <TextBlock
-                                                FontSize="13"
-                                                FontWeight="SemiBold"
-                                                Foreground="{DynamicResource LunaText}"
-                                                Text="{Binding Title}"
-                                                TextTrimming="CharacterEllipsis"
-                                                VerticalAlignment="Center" />
-                                            <TextBlock
-                                                Grid.Column="1"
-                                                FontSize="10.5"
-                                                Foreground="{Binding StatusBrush}"
-                                                Text="{Binding StatusText}"
-                                                VerticalAlignment="Center" />
-                                            <StackPanel
-                                                Grid.Column="2"
-                                                Orientation="Horizontal"
-                                                Spacing="6">
-                                                <Button
-                                                    Classes="chip"
-                                                    Command="{Binding $parent[UserControl].((vm:DownloadsViewModel)DataContext).CancelCommand}"
-                                                    CommandParameter="{Binding Id}"
-                                                    IsVisible="{Binding IsBusy}">
-                                                    <TextBlock Text="取消" />
-                                                </Button>
-                                                <Button
-                                                    Classes="chip"
-                                                    Command="{Binding $parent[UserControl].((vm:DownloadsViewModel)DataContext).RetryCommand}"
-                                                    CommandParameter="{Binding Id}"
-                                                    IsVisible="{Binding CanRetry}">
-                                                    <TextBlock Text="重试" />
-                                                </Button>
-                                                <Button
-                                                    Classes="chip"
-                                                    Command="{Binding $parent[UserControl].((vm:DownloadsViewModel)DataContext).OpenCommand}"
-                                                    CommandParameter="{Binding Id}"
-                                                    IsVisible="{Binding CanOpen}">
-                                                    <TextBlock Text="打开" />
-                                                </Button>
-                                                <Button
-                                                    Classes="chip"
-                                                    Command="{Binding $parent[UserControl].((vm:DownloadsViewModel)DataContext).RemoveCommand}"
-                                                    CommandParameter="{Binding Id}">
-                                                    <TextBlock Text="移除" />
-                                                </Button>
-                                            </StackPanel>
-                                        </Grid>
+                                    <arc:Progress
+                                        IsValueVisible="True"
+                                        Maximum="100"
+                                        Value="{Binding Progress}" />
 
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                            <controls:ProgressStrip
-                                                FillBrush="{DynamicResource LunaAccent}"
-                                                Grid.Column="0"
-                                                Height="5"
-                                                Percent="{Binding Progress}"
-                                                TrackBrush="{DynamicResource LunaBorderSoft}"
-                                                VerticalAlignment="Center" />
-                                            <TextBlock
-                                                Grid.Column="1"
-                                                FontSize="10.5"
-                                                Foreground="{DynamicResource LunaTextDim}"
-                                                Text="{Binding PercentText}"
-                                                TextAlignment="Right"
-                                                VerticalAlignment="Center"
-                                                Width="42" />
-                                        </Grid>
-
-                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                            <TextBlock
-                                                FontSize="10.5"
-                                                Foreground="{DynamicResource LunaTextDim}"
-                                                Text="{Binding DetailText}"
-                                                TextTrimming="CharacterEllipsis" />
-                                            <TextBlock
-                                                Grid.Column="1"
-                                                FontSize="10"
-                                                Foreground="{DynamicResource LunaTextMuted}"
-                                                MaxWidth="360"
-                                                Text="{Binding Caption}"
-                                                TextTrimming="CharacterEllipsis"
-                                                ToolTip.Tip="{Binding Caption}" />
-                                        </Grid>
-                                    </StackPanel>
-                                </Grid>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <TextBlock
+                                            FontSize="10.5"
+                                            Foreground="{DynamicResource LunaTextDim}"
+                                            Text="{Binding DetailText}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            FontSize="10"
+                                            Foreground="{DynamicResource LunaTextMuted}"
+                                            Grid.Column="1"
+                                            MaxWidth="360"
+                                            Text="{Binding Caption}"
+                                            TextTrimming="CharacterEllipsis"
+                                            ToolTip.Tip="{Binding Caption}" />
+                                    </Grid>
+                                </StackPanel>
                             </Border>
                         </DataTemplate>
                     </ItemsRepeater.ItemTemplate>
                 </ItemsRepeater>
-            </ScrollViewer>
+            </arc:ScrollArea>
 
             <arc:EmptyState
-                Description="粘贴一个 m3u8 直链，或在搜索页点卡片的下载按钮。"
+                Description="粘贴一个 m3u8 直链，或在发现页点卡片的下载按钮。"
                 HorizontalAlignment="Stretch"
+                Icon="{x:Static arc:ArcIcons.Download}"
                 IsVisible="{Binding !HasRows}"
                 Label="下载"
                 Title="还没有下载任务"
@@ -231,8 +203,9 @@
             Background="{DynamicResource LunaTint}"
             BorderBrush="{DynamicResource LunaBorderSoft}"
             BorderThickness="0,1,0,0"
-            Grid.Row="2"
-            Padding="20,10">
+            Grid.Row="3"
+            Margin="0,12,0,0"
+            Padding="20,8">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
                     FontSize="10.5"
@@ -240,9 +213,9 @@
                     Text="{Binding Summary}"
                     VerticalAlignment="Center" />
                 <TextBlock
-                    Grid.Column="1"
                     FontSize="10.5"
                     Foreground="{DynamicResource LunaAccent}"
+                    Grid.Column="1"
                     Text="{Binding Status}"
                     TextTrimming="CharacterEllipsis"
                     VerticalAlignment="Center" />

@@ -33,7 +33,7 @@ public partial class App : Application
 
         services.AddSingleton<IAIService, AiService>();
         services.AddSingleton<IPlaybackSink, HistoryPlaybackSink>();
-        services.AddSingleton<ExternalPlayerService>();
+        services.AddSingleton<BrowserPlayerService>();
         services.AddSingleton<EmbeddedPlayerService>();
         services.AddSingleton<IPlayerService, PlayerRouter>();
         services.AddSingleton<DownloadService>();

@@ -16,7 +16,9 @@ Windows · .NET 10 · Avalonia 12 · TKCode.Arc · 内置 mpv
 | 内置播放器    | 基于仓库内 LibMPV（mpv OpenGL 渲染），无边框窗口、八向缩放、进度条拖拽、2.6 秒自动隐藏控制层、快捷键提示面板                           |
 | 下载中心      | 调 N_m3u8DL-RE + ffmpeg 拉 HLS/直链，1~5 并发、实时进度/速度、失败重试、打开目录，任务持久化到 SQLite                                  |
 | 播放记录      | SQLite 存储，3 秒节流回写进度与音量，一键续播；旧版 `history.json` 首次启动自动导入                                                  |
-| 明暗主题      | 自建 Luna 调色板（15 个语义令牌 × 2 套），标题栏按钮一点即时全局换肤，页面全程 `DynamicResource`，无闪帧                            |
+| 明暗主题      | Luna 色板写进 Arc 设计令牌（浅/深各一套），标题栏与设置页的 `ThemeSwitcher` 一点即时全局换肤，选择写回 `config.json`            |
+
+界面全部由 TKCode.Arc 组件搭成：`Sidebar` 负责导航（可折叠成图标导轨）、`Card` 做海报、`Pagination` 翻页、`PageHeader` 做页头，输入、开关、进度、徽章、空态也都用 Arc 的那一套，配色只走设计令牌，深浅主题交给 Arc 自己算。
 
 ## 截图
 
@@ -34,7 +36,7 @@ Windows · .NET 10 · Avalonia 12 · TKCode.Arc · 内置 mpv
 
 ![搜索结果分页](docs/screenshots/search-paging.jpg)
 
-**语音输入**：点麦克风，输入框换成波浪条与「请说话，我在听…」，麦克风变为实心圆点；30 秒没声音自动退出并提示。
+**语音输入**：点麦克风，输入框换成蓝色波浪条与「请说话，我在听…」；30 秒没声音自动退出并提示。
 
 ![语音输入](docs/screenshots/voice-input.jpg)
 

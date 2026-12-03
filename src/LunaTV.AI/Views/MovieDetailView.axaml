@@ -3,6 +3,7 @@
     x:DataType="vm:MainViewModel"
     mc:Ignorable="d"
     xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
     xmlns:controls="clr-namespace:LunaTV.AI.Controls"
     xmlns:conv="clr-namespace:LunaTV.AI.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -12,29 +13,41 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <UserControl.Styles>
-        <!--  剧集项用自绘 Border 叠选中态，避免依赖 ListBox 主题  -->
+        <Style Selector="arc|Button.episode">
+            <Setter Property="MinWidth" Value="86" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="arc|Button.episode.selected">
+            <Setter Property="Background" Value="{DynamicResource LunaAccentSoft}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource LunaAccent}" />
+            <Setter Property="Foreground" Value="{DynamicResource LunaText}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
     </UserControl.Styles>
 
-    <Grid Margin="34,18,34,14" RowDefinitions="Auto,*">
+    <Grid Margin="26,12,26,10" RowDefinitions="Auto,*">
 
         <!--  顶部：返回 + 片名 + 来源  -->
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Grid.Row="0">
-            <Button
-                Classes="chip"
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Grid.Row="0">
+            <arc:Button
                 Command="{Binding BackToDiscoverCommand}"
-                VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Path
-                        Data="M7,1.5 L2,6.5 L7,11.5"
-                        Height="9"
-                        Stretch="Uniform"
-                        Stroke="{DynamicResource LunaTextDim}"
-                        StrokeThickness="1.4"
-                        VerticalAlignment="Center"
-                        Width="9" />
-                    <TextBlock FontSize="11" Text="返回" VerticalAlignment="Center" />
+                Size="Small"
+                Variant="Ghost">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <arc:ArcGlyph
+                        Data="{x:Static arc:ArcIcons.ArrowLeft}"
+                        Size="14"
+                        StrokeThickness="1.6"
+                        VerticalAlignment="Center" />
+                    <TextBlock FontSize="11.5" Text="返回" VerticalAlignment="Center" />
                 </StackPanel>
-            </Button>
+            </arc:Button>
             <TextBlock
                 FontSize="13"
                 FontWeight="SemiBold"
@@ -43,29 +56,30 @@
                 Text="{Binding SelectedMovie.Title}"
                 TextTrimming="CharacterEllipsis"
                 VerticalAlignment="Center" />
-            <TextBlock
-                Classes="hint"
+            <arc:Badge
+                Content="{Binding SelectedMovie.Source}"
                 Grid.Column="2"
-                Text="{Binding SelectedMovie.Source}"
+                Size="Small"
+                Tone="Info"
                 VerticalAlignment="Center" />
         </Grid>
 
-        <ScrollViewer
+        <arc:ScrollArea
             Grid.Row="1"
-            HorizontalScrollBarVisibility="Disabled"
-            Margin="0,16,0,0">
-            <Grid ColumnDefinitions="292,*" ColumnSpacing="30">
+            Margin="0,12,0,0"
+            HorizontalScrollBarVisibility="Disabled">
+            <Grid ColumnDefinitions="300,26,*">
 
                 <!--  左：封面 + 参数  -->
                 <StackPanel Grid.Column="0" Spacing="12">
                     <Border
                         Background="{Binding SelectedMovie, Converter={x:Static conv:CoverBrushConverter.Instance}}"
                         ClipToBounds="True"
-                        CornerRadius="16"
-                        Height="386">
+                        CornerRadius="14"
+                        Height="380">
                         <Grid>
                             <TextBlock
-                                FontSize="60"
+                                FontSize="48"
                                 FontWeight="Bold"
                                 Foreground="#FFFFFF30"
                                 HorizontalAlignment="Center"
@@ -82,13 +96,12 @@
                         <StackPanel Spacing="7">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                                 <TextBlock Classes="hint" Text="评分" />
-                                <TextBlock
-                                    FontSize="11.5"
-                                    FontWeight="SemiBold"
-                                    Foreground="#E8B25C"
+                                <arc:Badge
+                                    Content="{Binding SelectedMovie.Rating, StringFormat='★ {0:F1}'}"
                                     Grid.Column="1"
                                     HorizontalAlignment="Right"
-                                    Text="{Binding SelectedMovie.Rating, StringFormat='★ {0:F1}'}" />
+                                    Size="Small"
+                                    Tone="Warning" />
                             </Grid>
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                                 <TextBlock Classes="hint" Text="年份" />
@@ -153,11 +166,14 @@
                     </Border>
                 </StackPanel>
 
-                <!--  右：标题、简介、操作、剧集  -->
-                <StackPanel Grid.Column="1" Spacing="12">
+                <!--  右：标题、操作、简介，剧集紧跟在简介下面，整列铺满  -->
+                <StackPanel
+                    Grid.Column="2"
+                    HorizontalAlignment="Stretch"
+                    Spacing="12">
                     <StackPanel Spacing="5">
                         <TextBlock
-                            FontSize="23"
+                            FontSize="20"
                             FontWeight="Bold"
                             Foreground="{DynamicResource LunaText}"
                             Text="{Binding SelectedMovie.Title}"
@@ -168,38 +184,43 @@
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button
+                        <arc:Button
+                            Classes="accent"
                             Command="{Binding PlaySelectedEpisodeCommand}"
                             IsEnabled="{Binding !IsDetailLoading}"
-                            Padding="20,11"
-                            Theme="{StaticResource LunaPrimary}">
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <Path
-                                    Data="M2,1 L12,8 L2,15 Z"
-                                    Fill="#FFFFFF"
-                                    Height="11"
-                                    Stretch="Uniform"
-                                    VerticalAlignment="Center"
-                                    Width="11" />
-                                <TextBlock FontSize="12.5" FontWeight="SemiBold" Text="播放选中集" />
+                            Size="Medium">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <arc:ArcGlyph
+                                    Data="{x:Static arc:ArcIcons.Play}"
+                                    Size="14"
+                                    StrokeThickness="1.6"
+                                    VerticalAlignment="Center" />
+                                <TextBlock
+                                    FontSize="12.5"
+                                    FontWeight="SemiBold"
+                                    Text="{Binding PlayActionLabel}"
+                                    VerticalAlignment="Center" />
                             </StackPanel>
-                        </Button>
-                        <Button
+                        </arc:Button>
+                        <arc:Button
                             Command="{Binding DownloadSelectedEpisodeCommand}"
                             IsEnabled="{Binding !IsDetailLoading}"
-                            Padding="18,10"
-                            Theme="{StaticResource LunaSecondary}">
-                            <StackPanel Orientation="Horizontal" Spacing="7">
-                                <Path
-                                    Data="M6,1 L6,8 M2,6 L6,10 L10,6 M1,13 L11,13"
-                                    Height="13"
-                                    Stroke="{DynamicResource LunaTextDim}"
-                                    StrokeThickness="1.4"
-                                    VerticalAlignment="Center"
-                                    Width="11" />
-                                <TextBlock FontSize="12" Text="下载选中集" />
+                            Size="Medium"
+                            Variant="Secondary">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <arc:ArcGlyph
+                                    Data="{x:Static arc:ArcIcons.Download}"
+                                    Size="14"
+                                    StrokeThickness="1.6"
+                                    VerticalAlignment="Center" />
+                                <TextBlock FontSize="12" Text="下载选中集" VerticalAlignment="Center" />
                             </StackPanel>
-                        </Button>
+                        </arc:Button>
+                        <arc:Switch
+                            Content="用默认浏览器打开"
+                            IsChecked="{Binding Config.OpenInBrowser, Mode=TwoWay}"
+                            ToolTip.Tip="开启后点播放不在应用内播放，直接用系统浏览器打开片源链接"
+                            VerticalAlignment="Center" />
                     </StackPanel>
 
                     <TextBlock
@@ -207,70 +228,52 @@
                         IsVisible="{Binding SelectedMovie, Converter={x:Static ObjectConverters.IsNotNull}}"
                         Text="{Binding DetailStatus}" />
 
-                    <TextBlock
-                        Classes="section"
-                        Margin="0,6,0,0"
-                        Text="剧情简介" />
-                    <TextBlock
-                        FontSize="12.5"
-                        Foreground="{DynamicResource LunaTextDim}"
-                        LineHeight="19"
-                        Text="{Binding SelectedMovie.Description}"
-                        TextWrapping="Wrap" />
+                    <Border Classes="luna-panel" Padding="16,14">
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="section" Text="剧情简介" />
+                            <TextBlock
+                                FontSize="12"
+                                Foreground="{DynamicResource LunaTextDim}"
+                                LineHeight="19"
+                                Text="{Binding SelectedMovie.Description}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
 
-                    <TextBlock
-                        Classes="section"
-                        Margin="0,8,0,0"
-                        Text="剧集 · 选中后点上方按钮播放或下载" />
-                    <ItemsRepeater ItemsSource="{Binding Episodes}">
-                        <ItemsRepeater.Layout>
-                            <layout:WrapLayout HorizontalSpacing="8" Orientation="Horizontal" VerticalSpacing="8" />
-                        </ItemsRepeater.Layout>
-                        <ItemsRepeater.ItemTemplate>
-                            <DataTemplate x:DataType="vm:EpisodeItem">
-                                <Grid
-                                    Width="84"
-                                    Height="34"
-                                    Cursor="Hand"
-                                    PointerPressed="OnEpisodeSelected"
-                                    Tag="{Binding}"
-                                    ToolTip.Tip="{Binding Caption}">
-                                    <Border
-                                        Background="{DynamicResource LunaTint}"
-                                        BorderBrush="{DynamicResource LunaBorderSoft}"
-                                        BorderThickness="1"
-                                        CornerRadius="8" />
-                                    <Border
-                                        Background="{DynamicResource LunaAccentSoft}"
-                                        BorderBrush="{DynamicResource LunaAccent}"
-                                        BorderThickness="1"
-                                        CornerRadius="8"
-                                        IsVisible="{Binding IsSelected}" />
-                                    <TextBlock
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        FontSize="11.5"
-                                        Foreground="{DynamicResource LunaTextDim}"
-                                        IsVisible="{Binding !IsSelected}"
-                                        Text="{Binding Caption}"
-                                        TextAlignment="Center"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <TextBlock
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        FontSize="11.5"
-                                        FontWeight="SemiBold"
-                                        Foreground="{DynamicResource LunaText}"
-                                        IsVisible="{Binding IsSelected}"
-                                        Text="{Binding Caption}"
-                                        TextAlignment="Center"
-                                        TextTrimming="CharacterEllipsis" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsRepeater.ItemTemplate>
-                    </ItemsRepeater>
+                    <!--  剧集：放在简介下面，整段铺满  -->
+                    <Border Classes="luna-panel" Padding="16,14">
+                        <StackPanel Spacing="10">
+                            <TextBlock Classes="section" Text="剧集" />
+                            <TextBlock
+                                Classes="hint"
+                                Text="选中后点上面的按钮播放或下载" />
+                            <ItemsRepeater ItemsSource="{Binding Episodes}">
+                                <ItemsRepeater.Layout>
+                                    <layout:UniformGridLayout
+                                        ItemsStretch="Fill"
+                                        MinColumnSpacing="8"
+                                        MinItemHeight="32"
+                                        MinItemWidth="86"
+                                        MinRowSpacing="8"
+                                        Orientation="Horizontal" />
+                                </ItemsRepeater.Layout>
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:EpisodeItem">
+                                        <arc:Button
+                                            Classes="episode"
+                                            Classes.selected="{Binding IsSelected}"
+                                            Content="{Binding Caption}"
+                                            PointerPressed="OnEpisodeSelected"
+                                            Tag="{Binding}"
+                                            ToolTip.Tip="{Binding Caption}"
+                                            Variant="Secondary" />
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Grid>
-        </ScrollViewer>
+        </arc:ScrollArea>
     </Grid>
 </UserControl>

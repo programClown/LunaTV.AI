@@ -33,24 +33,3 @@ public sealed class EmbeddedPlayerService : IPlayerService
         return Task.FromResult(new PlayResult(true, $"正在应用内播放：{movie.Title}"));
     }
 }
-
-/// <summary>按配置在「应用内播放器 / 外部播放器」之间切换。</summary>
-public sealed class PlayerRouter : IPlayerService
-{
-    private readonly EmbeddedPlayerService _embedded;
-    private readonly ExternalPlayerService _external;
-
-    public PlayerRouter(EmbeddedPlayerService embedded, ExternalPlayerService external)
-    {
-        _embedded = embedded;
-        _external = external;
-    }
-
-    public string Describe(AppConfig config) =>
-        config.UseEmbeddedPlayer ? _embedded.Describe(config) : _external.Describe(config);
-
-    public Task<PlayResult> PlayAsync(Movie movie, AppConfig config, double startSeconds = 0) =>
-        config.UseEmbeddedPlayer
-            ? _embedded.PlayAsync(movie, config, startSeconds)
-            : _external.PlayAsync(movie, config, startSeconds);
-}

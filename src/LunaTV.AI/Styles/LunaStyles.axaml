@@ -1,8 +1,9 @@
 <Styles
     xmlns="https://github.com/avaloniaui"
+    xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!--  通用样式：卡片、导航项、分区标题，颜色全部取自 Luna* 令牌  -->
+    <!--  只保留"面"与排版：按钮、输入、开关、进度、分页全部使用 TKCode.Arc 控件  -->
     <Style Selector="Border.luna-card">
         <Setter Property="Background" Value="{DynamicResource LunaCard}" />
         <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
@@ -15,69 +16,6 @@
         <Setter Property="BorderBrush" Value="{DynamicResource LunaBorderSoft}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="10" />
-    </Style>
-
-    <Style Selector="Button.nav">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="CornerRadius" Value="9" />
-        <Setter Property="Padding" Value="10,9" />
-        <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="HorizontalContentAlignment" Value="Left" />
-        <Setter Property="Cursor" Value="Hand" />
-    </Style>
-    <Style Selector="Button.nav:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
-    </Style>
-    <Style Selector="Button.nav.active /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource LunaNavActive}" />
-    </Style>
-
-    <Style Selector="Button.chip">
-        <Setter Property="Background" Value="{DynamicResource LunaTint}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorderSoft}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="9,5" />
-        <Setter Property="Foreground" Value="{DynamicResource LunaTextDim}" />
-        <Setter Property="FontSize" Value="11.5" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.chip:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
-    </Style>
-
-    <!--  标题栏里的主题按钮：透明底，hover 走 Luna 令牌，深浅主题都协调  -->
-    <Style Selector="Button.title-theme">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="Padding" Value="9,4" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.title-theme:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
-    </Style>
-
-    <!--  输入框：统一跟随 Luna 令牌，深浅主题都不刺眼  -->
-    <Style Selector="TextBox">
-        <Setter Property="Background" Value="{DynamicResource LunaTint}" />
-        <Setter Property="Foreground" Value="{DynamicResource LunaText}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
-        <Setter Property="CaretBrush" Value="{DynamicResource LunaText}" />
-        <Setter Property="SelectionBrush" Value="{DynamicResource LunaAccentSoft}" />
-    </Style>
-    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
-    </Style>
-    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{DynamicResource LunaTint}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LunaAccent}" />
     </Style>
 
     <!--  提示气泡：Arc 自带底色在深色下偏暗、文字对比不足，这里统一换成 Luna 卡片配色  -->
@@ -93,6 +31,49 @@
     </Style>
     <Style Selector="ToolTip /template/ TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource LunaText}" />
+    </Style>
+
+    <!--
+      Luna 的品牌主按钮：Arc 的 Primary 是「前景色填充」的中性高对比款，
+      这里只把强调色令牌接到背景上，仍走令牌、仍用 Arc 的模板与动效。
+    -->
+    <Style Selector="arc|Button.accent">
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Accent}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentForeground}" />
+    </Style>
+
+    <!--  搜索范围的二选一分段：未选 Ghost、选中挂上强调色底  -->
+    <Style Selector="arc|Button.seg">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="13,0" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorderSoft}" />
+        <Setter Property="Foreground" Value="{DynamicResource LunaTextDim}" />
+    </Style>
+    <Style Selector="arc|Button.seg.on">
+        <Setter Property="Background" Value="{DynamicResource LunaAccent}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LunaAccent}" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!--  侧栏收成图标轨道时淡出的文字（Sidebar 的 rail-fade 约定）  -->
+    <Style Selector="arc|Sidebar :is(Control).rail-fade">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="arc|Sidebar:collapsed :is(Control).rail-fade">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="arc|Sidebar:motion-full :is(Control).rail-fade">
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.16" />
+            </Transitions>
+        </Setter>
     </Style>
 
     <Style Selector="TextBlock.section">

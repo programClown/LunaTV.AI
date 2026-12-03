@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using TKCode.Arc;
 
 namespace LunaTV.AI.Theming;
 
@@ -63,12 +64,6 @@ public static class LunaPalette
         ["Border"] = "#232332",
         ["BorderSubtle"] = "#1A1A24",
         ["BorderStrong"] = "#33334A",
-        ["Accent"] = "#6C5CE7",
-        ["AccentStrong"] = "#7C6DF0",
-        ["AccentSubtle"] = "#266C5CE7",
-        ["AccentForeground"] = "#FFFFFF",
-        ["ControlOn"] = "#6C5CE7",
-        ["ControlOnSubtle"] = "#266C5CE7",
         ["ControlGlyph"] = "#0A0A0E",
         ["ControlTrack"] = "#2A2A3C",
         ["ControlTrackHover"] = "#34344A",
@@ -90,12 +85,6 @@ public static class LunaPalette
         ["Border"] = "#E2E1EF",
         ["BorderSubtle"] = "#EEEDF6",
         ["BorderStrong"] = "#D6D5E4",
-        ["Accent"] = "#6C5CE7",
-        ["AccentStrong"] = "#5B4BD6",
-        ["AccentSubtle"] = "#266C5CE7",
-        ["AccentForeground"] = "#FFFFFF",
-        ["ControlOn"] = "#6C5CE7",
-        ["ControlOnSubtle"] = "#266C5CE7",
         ["ControlGlyph"] = "#1B1A26",
         ["ControlTrack"] = "#E4E3F0",
         ["ControlTrackHover"] = "#DBDAE9",
@@ -111,7 +100,27 @@ public static class LunaPalette
             return;
 
         Paint(app, dark ? DarkLuna : LightLuna);
-        Paint(app, dark ? DarkArc : LightArc);
+        ApplyArc(dark);
+    }
+
+    /// <summary>
+    /// Arc 控件的外观交给 Arc 自己的主题引擎：只切 appearance + accent，再把 Luna 的语义色作为
+    /// token 覆盖交上去。这样没被我们点名的令牌（输入框底、状态色、阴影……）也会按当前外观重算。
+    /// </summary>
+    private static void ApplyArc(bool dark)
+    {
+        var overrides = dark ? DarkArc : LightArc;
+
+        ArcTheme.Apply(theme =>
+        {
+            theme.Appearance(dark ? ArcAppearance.Dark : ArcAppearance.Light)
+                 .Accent(Color.Parse(dark ? DarkLuna["LunaAccent"] : LightLuna["LunaAccent"]))
+                 // 桌面信息密度：控件 28/34/40 高、圆角收一档，默认尺寸偏大。
+                 .Compact();
+
+            foreach (var pair in overrides)
+                theme.Token(pair.Key, pair.Value);
+        });
     }
 
     private static void Paint(Application app, Dictionary<string, string> palette)

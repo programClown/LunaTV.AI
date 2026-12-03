@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using LunaTV.AI.ViewModels;
 
@@ -15,8 +14,11 @@ public partial class SettingsView : UserControl
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 
-    private void OnThemeSwitchClick(object? sender, RoutedEventArgs e)
+    /// <summary>外观卡片里的 ThemeSwitcher 与标题栏那枚走同一条路，切完保存。</summary>
+    private void OnThemeChangeRequested(object? sender, TKCode.Arc.ThemeSwitcherChangeRequestedEventArgs e)
     {
+        e.Handled = true;
+
         if (DataContext is MainViewModel vm)
             vm.ToggleThemeCommand.Execute(null);
     }

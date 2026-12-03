@@ -1,4 +1,5 @@
 ﻿using Avalonia;
+using Avalonia.Media;
 using System;
 #if DEBUG
 using Spyglass.Agent;
@@ -27,8 +28,10 @@ class Program
             .WithInterFont()
             .WithArcFonts()
             .WithArcPixelFonts()
-            .UseArc(arc => 
+            .UseArc(arc =>
                 arc.UseArcControls()
-                    .WithTheme(t => t.Appearance(ArcAppearance.Dark).Accent(ArcAccentPreset.Neutral)))
+                    .UseArcBlocks()
+                    // 首帧用 Luna 的强调色起；真正的明暗由 LunaPalette 在窗口创建前接管。
+                    .WithTheme(t => t.Appearance(ArcAppearance.Dark).Accent(Color.Parse("#6C5CE7"))))
             .LogToTrace();
 }

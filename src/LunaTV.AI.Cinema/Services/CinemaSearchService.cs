@@ -25,7 +25,10 @@ public sealed class CinemaSearchService
         var started = Stopwatch.GetTimestamp();
         var trimmedKeyword = keyword?.Trim() ?? string.Empty;
 
-        var targets = sources.Where(s => s.IsUsable && (options.AllowAdult || !s.IsAdult)).ToList();
+        // 普通搜索与成人搜索是二选一：前者只在非成人源里搜，后者只搜 🔞 源。
+        var targets = sources
+            .Where(s => s.IsUsable && (options.AdultOnly ? s.IsAdult : (options.AllowAdult || !s.IsAdult)))
+            .ToList();
 
         if (options.SourceKeys is { Count: > 0 } keys)
             targets = targets.Where(s => keys.Any(k => k.Equals(s.Key, StringComparison.OrdinalIgnoreCase))).ToList();
@@ -49,7 +52,7 @@ public sealed class CinemaSearchService
         if (options.FilterIrrelevant && trimmedKeyword.Length > 0)
             items = items.Where(i => TitleMatcher.IsRelevant(i.Title, trimmedKeyword)).ToList();
 
-        if (!options.AllowAdult)
+        if (!options.AllowAdult && !options.AdultOnly)
             items = items.Where(i => !i.IsAdult).ToList();
 
         if (items.Count > options.MaxItems)

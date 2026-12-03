@@ -14,10 +14,11 @@
     x:DataType="vm:MainViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
+    xmlns:conv="clr-namespace:LunaTV.AI.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:vm="clr-namespace:LunaTV.AI.ViewModels"
     xmlns:views="clr-namespace:LunaTV.AI.Views"
+    xmlns:vm="clr-namespace:LunaTV.AI.ViewModels"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <arc:ArcWindow.TitleBar>
         <arc:TitleBar
@@ -35,272 +36,135 @@
                     Width="16" />
             </arc:TitleBar.Icon>
             <arc:TitleBar.RightContent>
-                <Button
-                    Classes="title-theme"
-                    Click="OnThemeClick"
-                    Margin="4,0,10,0"
-                    ToolTip.Tip="{Binding ThemeLabel, StringFormat='当前：{0}，点击切换'}"
-                    x:Name="ThemeButton">
-                    <StackPanel
-                        Orientation="Horizontal"
-                        Spacing="6"
-                        VerticalAlignment="Center">
-                        <Panel
-                            Height="12"
-                            VerticalAlignment="Center"
-                            Width="12">
-                            <Path
-                                Data="M12,3 A9,9 0 1 1 3,12 A6.6,6.6 0 1 0 12,3 Z"
-                                Fill="{DynamicResource LunaTextDim}"
-                                IsVisible="{Binding IsDarkTheme}"
-                                Stretch="Uniform" />
-                            <Path
-                                Data="M10,2 L10,18 M2,10 L18,10 M4,4 L16,16 M16,4 L4,16"
-                                IsVisible="{Binding !IsDarkTheme}"
-                                Stretch="Uniform"
-                                Stroke="{DynamicResource LunaTextDim}"
-                                StrokeThickness="1.5" />
-                        </Panel>
-                        <TextBlock
-                            FontSize="11"
-                            Foreground="{DynamicResource LunaTextDim}"
-                            Text="{Binding ThemeLabel}"
-                            VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
+                <arc:ThemeSwitcher
+                    Appearance="{Binding ThemeAppearance}"
+                    Background="Transparent"
+                    Height="28"
+                    IsIconOnly="True"
+                    Margin="4,0,8,0"
+                    ThemeChangeRequested="OnThemeChangeRequested"
+                    ToolTip.Tip="切换深浅主题"
+                    Variant="Rise"
+                    Width="28"
+                    x:Name="ThemeButton" />
             </arc:TitleBar.RightContent>
         </arc:TitleBar>
     </arc:ArcWindow.TitleBar>
 
-    <Grid ColumnDefinitions="236,*">
-        <!--  ===== 左侧导航栏 =====  -->
-        <Border
-            Background="{DynamicResource LunaSide}"
-            BorderBrush="{DynamicResource LunaBorder}"
-            BorderThickness="0,0,1,0"
-            Grid.Column="0">
-            <Grid Margin="14,16,14,12" RowDefinitions="Auto,Auto,*,Auto">
-
-                <!--  品牌  -->
-                <StackPanel Grid.Row="0" Spacing="3" Margin="4,0,4,18">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Image
-                            Height="34"
-                            Source="avares://LunaTV.AI/Assets/lunatv.png"
-                            Width="34" />
-                        <StackPanel Spacing="0" VerticalAlignment="Center">
-                            <TextBlock
-                                FontSize="16"
-                                FontWeight="Bold"
-                                Foreground="{DynamicResource LunaText}"
-                                Text="LunaTV" />
-                            <TextBlock
-                                FontSize="9.5"
-                                Foreground="{DynamicResource LunaTextMuted}"
-                                Text="AI 观影助理" />
-                        </StackPanel>
-                    </StackPanel>
-                </StackPanel>
-
-                <!--  导航  -->
+    <!--  应用外壳：导航交给 TKCode.Arc.Blocks 的 Sidebar，页面区跟着它一起位移  -->
+    <Grid ClipToBounds="True" ColumnDefinitions="Auto,*">
+        <arc:Sidebar
+            Grid.Column="0"
+            CollapseButtonPlacement="Header"
+            ExpandedWidth="256"
+            FontSize="13.5"
+            HorizontalAlignment="Left"
+            SelectedKey="{Binding SidebarSelectedKey, Mode=TwoWay}"
+            ZIndex="10"
+            x:Name="Nav">
+            <arc:Sidebar.Header>
                 <StackPanel
-                    Grid.Row="1"
-                    Spacing="2"
-                    Margin="0,0,0,14">
-                    <Button
-                        Classes="nav"
-                        Classes.active="{Binding IsDiscoverActive}"
-                        Click="OnNavClick"
-                        Tag="discover">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <arc:ArcGlyph
-                                Data="{x:Static arc:ArcIcons.Sparkles}"
-                                Foreground="{DynamicResource LunaAccent}"
-                                Size="15"
-                                VerticalAlignment="Center" />
-                            <TextBlock
-                                Classes="body"
-                                FontWeight="SemiBold"
-                                Text="发现"
-                                VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-
-                    <Button
-                        Classes="nav"
-                        Classes.active="{Binding IsHistoryPage}"
-                        Click="OnNavClick"
-                        Tag="history">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                            <arc:ArcGlyph
-                                Data="{x:Static arc:ArcIcons.Clock}"
-                                Foreground="{DynamicResource LunaTextDim}"
-                                Size="15"
-                                VerticalAlignment="Center" />
-                            <TextBlock
-                                Classes="body"
-                                FontWeight="SemiBold"
-                                Grid.Column="1"
-                                Text="播放记录"
-                                VerticalAlignment="Center" />
-                            <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource LunaTextMuted}"
-                                Grid.Column="2"
-                                Text="{Binding HistoryCount}"
-                                VerticalAlignment="Center" />
-                        </Grid>
-                    </Button>
-
-                    <Button
-                        Classes="nav"
-                        Classes.active="{Binding IsDownloadsPage}"
-                        Click="OnNavClick"
-                        Tag="downloads">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                            <Path
-                                Data="M6,1 L6,8 M2,6 L6,10 L10,6 M1,13 L11,13"
-                                Height="14"
-                                Stroke="{DynamicResource LunaTextDim}"
-                                StrokeThickness="1.3"
-                                VerticalAlignment="Center"
-                                Width="12" />
-                            <TextBlock
-                                Classes="body"
-                                FontWeight="SemiBold"
-                                Grid.Column="1"
-                                Text="下载中心"
-                                VerticalAlignment="Center" />
-                        </Grid>
-                    </Button>
-
-                    <Button
-                        Classes="nav"
-                        Classes.active="{Binding IsSettingsPage}"
-                        Click="OnNavClick"
-                        Tag="settings">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <arc:ArcGlyph
-                                Data="{x:Static arc:ArcIcons.Settings}"
-                                Foreground="{DynamicResource LunaTextDim}"
-                                Size="15"
-                                VerticalAlignment="Center" />
-                            <TextBlock
-                                Classes="body"
-                                FontWeight="SemiBold"
-                                Text="设置"
-                                VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-
-                <!--  片源 / 播放器状态  -->
-                <StackPanel
-                    Grid.Row="2"
-                    Margin="6,0,6,0"
-                    Spacing="3"
-                    VerticalAlignment="Top">
-                    <TextBlock
-                        FontSize="9.5"
-                        Foreground="{DynamicResource LunaTextMuted}"
-                        Text="{Binding SourceCaption}"
-                        TextTrimming="CharacterEllipsis" />
-                    <TextBlock
-                        FontSize="9.5"
-                        Foreground="{DynamicResource LunaTextMuted}"
-                        Text="{Binding PlayerCaption}"
-                        TextTrimming="CharacterEllipsis" />
-                    <TextBlock
-                        FontSize="9.5"
-                        Foreground="{DynamicResource LunaTextMuted}"
-                        Text="{Binding AiStateText}"
-                        TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-
-                <!--  底部：主题 + 版本  -->
-                <Border
-                    Background="{DynamicResource LunaTint}"
-                    BorderBrush="{DynamicResource LunaBorderSoft}"
-                    BorderThickness="1"
-                    CornerRadius="10"
-                    Grid.Row="3"
-                    Padding="4">
-                    <StackPanel>
-                        <Border
-                            Background="{DynamicResource LunaTint}"
-                            CornerRadius="8">
-                            <Button
-                                Classes="nav"
-                                Click="OnThemeClick"
-                                HorizontalContentAlignment="Center"
-                                Padding="0,8">
-                                <StackPanel
-                                    HorizontalAlignment="Center"
-                                    Margin="0,0,20,0"
-                                    Orientation="Horizontal"
-                                    Spacing="9">
-                                    <Panel
-                                        Height="14"
-                                        VerticalAlignment="Center"
-                                        Width="14">
-                                        <Path
-                                            Data="M12,2 A10,10 0 1 1 2,12 A7.5,7.5 0 1 0 12,2 Z"
-                                            Fill="{DynamicResource LunaTextDim}"
-                                            Height="14"
-                                            HorizontalAlignment="Center"
-                                            IsVisible="{Binding IsDarkTheme}"
-                                            VerticalAlignment="Center"
-                                            Width="14" />
-                                        <Path
-                                            Data="M10,2 L10,18 M2,10 L18,10 M3.6,3.6 L16.4,16.4 M16.4,3.6 L3.6,16.4"
-                                            Height="14"
-                                            HorizontalAlignment="Center"
-                                            IsVisible="{Binding !IsDarkTheme}"
-                                            Stroke="{DynamicResource LunaTextDim}"
-                                            StrokeThickness="1.3"
-                                            VerticalAlignment="Center"
-                                            Width="14" />
-                                    </Panel>
-                                    <StackPanel
-                                        Spacing="1"
-                                        VerticalAlignment="Center">
-                                        <TextBlock
-                                            FontSize="11.5"
-                                            FontWeight="SemiBold"
-                                            Foreground="{DynamicResource LunaText}"
-                                            HorizontalAlignment="Center"
-                                            Text="主题" />
-                                        <TextBlock
-                                            FontSize="9.5"
-                                            Foreground="{DynamicResource LunaTextMuted}"
-                                            HorizontalAlignment="Center"
-                                            Text="{Binding ThemeLabel}" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </Button>
-                        </Border>
+                    Margin="6,0,0,0"
+                    Orientation="Horizontal"
+                    Spacing="11">
+                    <Border
+                        Background="{DynamicResource LunaCard}"
+                        ClipToBounds="True"
+                        CornerRadius="10"
+                        Height="34"
+                        VerticalAlignment="Center"
+                        Width="34">
+                        <Image Source="avares://LunaTV.AI/Assets/lunatv.png" />
+                    </Border>
+                    <StackPanel
+                        Classes="rail-fade"
+                        Spacing="1"
+                        VerticalAlignment="Center">
                         <TextBlock
-                            FontSize="9"
+                            FontSize="16"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource LunaText}"
+                            Text="LunaTV" />
+                        <TextBlock
+                            FontSize="10.5"
                             Foreground="{DynamicResource LunaTextMuted}"
-                            HorizontalAlignment="Center"
-                            Margin="0,0,0,4"
-                            Text="{x:Static vm:MainViewModel.VersionText}" />
+                            Text="AI 观影助理" />
                     </StackPanel>
-                </Border>
-            </Grid>
-        </Border>
+                </StackPanel>
+            </arc:Sidebar.Header>
 
-        <!--  ===== 内容区：页面在主窗口内切换 =====  -->
-        <Grid Background="{DynamicResource LunaBg}" Grid.Column="1">
-            <Grid>
-                <views:DiscoverView IsVisible="{Binding IsDiscoverPage}" />
-                <views:MovieDetailView IsVisible="{Binding IsDetailPage}" />
-                <views:HistoryView IsVisible="{Binding IsHistoryPage}" />
-                <Grid IsVisible="{Binding IsDownloadsPage}">
-                    <views:DownloadsView DataContext="{Binding Downloads}" />
-                </Grid>
-                <views:SettingsView IsVisible="{Binding IsSettingsPage}" />
-            </Grid>
+            <arc:SidebarSection>
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="discover"
+                    Icon="{x:Static arc:ArcIcons.Sparkles}"
+                    Key="discover"
+                    Label="发现" />
+                <arc:SidebarItem
+                    Badge="{Binding HistoryBadge}"
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="history"
+                    Icon="{x:Static arc:ArcIcons.Clock}"
+                    Key="history"
+                    Label="播放记录" />
+                <arc:SidebarItem
+                    Badge="{Binding DownloadBadge}"
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="downloads"
+                    Icon="{x:Static arc:ArcIcons.Download}"
+                    Key="downloads"
+                    Label="下载中心" />
+            </arc:SidebarSection>
+
+            <arc:SidebarSection>
+                <arc:SidebarItem
+                    Command="{Binding NavigateCommand}"
+                    CommandParameter="settings"
+                    Icon="{x:Static arc:ArcIcons.Settings}"
+                    Key="settings"
+                    Label="设置" />
+            </arc:SidebarSection>
+
+            <arc:Sidebar.Footer>
+                <StackPanel Margin="6,0,6,4" Spacing="8">
+                    <StackPanel Classes="rail-fade" Spacing="3">
+                        <TextBlock
+                            FontSize="10.5"
+                            Foreground="{DynamicResource LunaTextMuted}"
+                            Text="{Binding SourceCaption}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            FontSize="10.5"
+                            Foreground="{DynamicResource LunaTextMuted}"
+                            Text="{Binding PlayerCaption}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            FontSize="10.5"
+                            Foreground="{DynamicResource LunaTextMuted}"
+                            Text="{Binding AiStateText}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <TextBlock
+                        Classes="rail-fade"
+                        FontSize="10"
+                        Foreground="{DynamicResource LunaTextMuted}"
+                        Text="{x:Static vm:MainViewModel.VersionText}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </arc:Sidebar.Footer>
+        </arc:Sidebar>
+
+        <!--  内容区：页面在主窗口内切换；侧栏折叠时列宽自动收窄，内容区跟着左移  -->
+        <Grid
+            Grid.Column="1"
+            Background="{DynamicResource LunaBg}"
+            Name="ContentHost">
+            <views:DiscoverView IsVisible="{Binding IsDiscoverPage}" />
+            <views:MovieDetailView IsVisible="{Binding IsDetailPage}" />
+            <views:HistoryView IsVisible="{Binding IsHistoryPage}" />
+            <views:DownloadsView DataContext="{Binding Downloads}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsDownloadsPage}" />
+            <views:SettingsView IsVisible="{Binding IsSettingsPage}" />
         </Grid>
     </Grid>
 </arc:ArcWindow>

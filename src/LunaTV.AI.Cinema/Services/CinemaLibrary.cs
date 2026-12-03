@@ -53,6 +53,7 @@ public sealed class CinemaLibrary : ICinemaLibrary
 
     private List<CinemaSource> _sources = [];
     private bool _loaded;
+    private int _selectionVersion;
     private string? _subscriptionUrl;
 
     public CinemaLibrary(
@@ -79,9 +80,32 @@ public sealed class CinemaLibrary : ICinemaLibrary
         _sources = snapshot.Sources.Count > 0 ? snapshot.Sources : [.. CinemaCatalog.Builtin()];
         SourcesUpdatedAt = snapshot.SubscribedAt;
         _subscriptionUrl = snapshot.SubscriptionUrl;
+        _selectionVersion = snapshot.SelectionVersion;
         _loaded = true;
 
         if (snapshot.Sources.Count == 0) await SaveAsync().ConfigureAwait(false);
+        else if (_selectionVersion < 1 && await MigrateDefaultSelectionAsync().ConfigureAwait(false))
+        {
+            // 旧版本上来的清单：按「只开前四个非成人源」重排一次，之后交给开关。
+        }
+    }
+
+    /// <summary>
+    /// 一次性迁移：把已存在的清单整理成「默认只开前四个非成人源」，完成后打上版本号。
+    /// </summary>
+    private async Task<bool> MigrateDefaultSelectionAsync()
+    {
+        var picked = 0;
+        foreach (var source in _sources)
+        {
+            var use = !source.IsAdult && picked < 4;
+            if (use) picked++;
+            source.Enabled = use;
+        }
+
+        _selectionVersion = 1;
+        await SaveAsync().ConfigureAwait(false);
+        return true;
     }
 
     public IReadOnlyList<CinemaSource> PreferredSources(int count = 4)
@@ -104,10 +128,19 @@ public sealed class CinemaLibrary : ICinemaLibrary
             ? CinemaCatalog.DefaultSubscriptionUrl
             : subscriptionUrl.Trim();
 
-        var incoming = await _catalog.FetchSubscriptionAsync(url, includeAdult, ct).ConfigureAwait(false);
+        var incoming = await _catalog.FetchSubscriptionAsync(url, includeAdult: true, ct).ConfigureAwait(false);
         var before = _sources.Count(s => !s.IsCustom);
 
-        _sources = [.. CinemaCatalog.Merge(_sources, incoming)];
+        // 首次（含旧版本升级上来）把「全部源都在、只开前四个」这条规则落一次，
+        // 之后一律以用户拨动的开关为准，不再自动改。
+        var firstRun = _selectionVersion < 1;
+        var known = firstRun
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : _sources.Select(s => s.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        ApplyDefaultSelection(incoming, known);
+        _selectionVersion = 1;
+
+        _sources = [.. CinemaCatalog.Merge(_sources, incoming, takeEnabled: firstRun)];
         SourcesUpdatedAt = DateTime.Now;
         _subscriptionUrl = url;
         await SaveAsync().ConfigureAwait(false);
@@ -122,6 +155,23 @@ public sealed class CinemaLibrary : ICinemaLibrary
 
         source.Enabled = enabled;
         await SaveAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// 首次导入的默认勾选：按清单顺序取前四个非成人源开启，其余（含全部成人源）默认关闭。
+    /// 已经在本地存在的源保持用户自己的开关状态，不在这里改动。
+    /// </summary>
+    private static void ApplyDefaultSelection(IReadOnlyList<CinemaSource> incoming, HashSet<string> known)
+    {
+        var picked = 0;
+        foreach (var source in incoming)
+        {
+            if (known.Contains(source.Key)) continue;
+
+            var use = !source.IsAdult && picked < 4;
+            if (use) picked++;
+            source.Enabled = use;
+        }
     }
 
     public async Task<bool> AddSourceAsync(string name, string apiUrl, bool isAdult)
@@ -174,7 +224,7 @@ public sealed class CinemaLibrary : ICinemaLibrary
 
     private Task SaveAsync()
     {
-        _store.Save(new CinemaSourceStore.Snapshot(SourcesUpdatedAt, _subscriptionUrl, _sources));
+        _store.Save(new CinemaSourceStore.Snapshot(SourcesUpdatedAt, _subscriptionUrl, _sources, _selectionVersion));
         return Task.CompletedTask;
     }
 }

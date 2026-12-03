@@ -70,9 +70,12 @@ public sealed class CinemaCatalog
         return sources;
     }
 
-    /// <summary>合并新订阅与已有源：保留自定义源与用户的启用状态。</summary>
+    /// <summary>
+    /// 合并新订阅与已有源：保留自定义源；<paramref name="takeEnabled"/> 为真时连启用状态一起取订阅里的默认值
+    /// （首次导入用），否则保留用户自己的开关。
+    /// </summary>
     public static IReadOnlyList<CinemaSource> Merge(
-        IEnumerable<CinemaSource> existing, IEnumerable<CinemaSource> incoming)
+        IEnumerable<CinemaSource> existing, IEnumerable<CinemaSource> incoming, bool takeEnabled = false)
     {
         var merged = new Dictionary<string, CinemaSource>(StringComparer.OrdinalIgnoreCase);
 
@@ -87,6 +90,7 @@ public sealed class CinemaCatalog
                 current.ApiUrl = source.ApiUrl;
                 current.DetailUrl = source.DetailUrl;
                 current.IsAdult = source.IsAdult;
+                if (takeEnabled) current.Enabled = source.Enabled;
             }
             else
             {
@@ -104,10 +108,11 @@ public sealed class CinemaCatalog
         ApiUrl = api
     };
 
-    /// <summary>去掉订阅清单里用于排版的 emoji 与包裹的短横线。</summary>
+    /// <summary>去掉订阅清单里用于排版的 emoji、包裹的短横线与多余空白。</summary>
     private static string CleanName(string name)
     {
-        var cleaned = name.Trim().Trim('-').Trim();
+        var cleaned = new string(name.Where(c => !char.IsSurrogate(c) && !char.IsSymbol(c)).ToArray());
+        cleaned = cleaned.Trim().Trim('-', '·', '|').Trim();
         return string.IsNullOrWhiteSpace(cleaned) ? name.Trim() : cleaned;
     }
 

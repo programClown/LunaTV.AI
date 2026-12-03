@@ -43,7 +43,8 @@ public static class MovieMapper
         var text = Regex.Replace(html, "<\\s*br\\s*/?\\s*>", "\n", RegexOptions.IgnoreCase);
         text = Regex.Replace(text, "</\\s*p\\s*>", "\n", RegexOptions.IgnoreCase);
         text = Regex.Replace(text, "<[^>]+>", string.Empty);
-        text = text.Replace("&nbsp;", " ").Replace("&amp;", "&").Replace("&quot;", "\"");
+        // 片源里 &#39; / &mdash; 这类命名与数字实体都要还原，否则界面上会露出生码。
+        text = System.Net.WebUtility.HtmlDecode(text).Replace('\u00a0', ' ');
         return string.Join("\n", text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }
 

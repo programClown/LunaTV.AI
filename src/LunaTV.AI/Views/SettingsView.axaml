@@ -1,4 +1,7 @@
 <UserControl
+    d:DesignHeight="620"
+    d:DesignWidth="900"
+    mc:Ignorable="d"
     x:Class="LunaTV.AI.Views.SettingsView"
     x:DataType="vm:MainViewModel"
     xmlns="https://github.com/avaloniaui"
@@ -7,130 +10,134 @@
     xmlns:layout="clr-namespace:Avalonia.Layout;assembly=Avalonia.Controls.ItemsRepeater"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="clr-namespace:LunaTV.AI.ViewModels"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    d:DesignHeight="620"
-    d:DesignWidth="900"
-    mc:Ignorable="d">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid RowDefinitions="Auto,*,Auto">
 
-        <Grid
-            ColumnDefinitions="*,Auto"
-            Margin="24,20,24,8">
-            <StackPanel Spacing="2">
-                <TextBlock
-                    FontSize="19"
-                    FontWeight="Bold"
-                    Foreground="{DynamicResource LunaText}"
-                    Text="设置" />
-                <TextBlock
-                    Classes="hint"
-                    Text="配置保存在本地 config.json，改完点保存即可生效。" />
-            </StackPanel>
-            <Button
-                Command="{Binding SaveSettingsCommand}"
-                Grid.Column="1"
-                Theme="{StaticResource LunaPrimary}"
-                VerticalAlignment="Center">
-                <TextBlock FontWeight="SemiBold" Text="保存" />
-            </Button>
-        </Grid>
+        <arc:PageHeader
+            Description="配置保存在本地 config.json，改完点保存即可生效。"
+            Grid.Row="0"
+            IsHeaderOnly="True"
+            Size="Small"
+            Title="设置">
+            <arc:PageHeader.PrimaryAction>
+                <arc:PageHeaderAction
+                    Command="{Binding SaveSettingsCommand}"
+                    Icon="{x:Static arc:ArcIcons.Check}"
+                    Label="保存" />
+            </arc:PageHeader.PrimaryAction>
+        </arc:PageHeader>
 
         <ScrollViewer
             Grid.Row="1"
             HorizontalScrollBarVisibility="Disabled"
             VerticalScrollBarVisibility="Auto">
             <Grid
-                ColumnDefinitions="*,*,*"
-                ColumnSpacing="16"
-                Margin="24,2,24,16">
+                ColumnDefinitions="*,*"
+                ColumnSpacing="14"
+                Margin="24,2,24,0">
 
-                <!--  外观  -->
-                <StackPanel Grid.Column="0" Spacing="14">
-                    <Border Classes="luna-card" Padding="16,14">
-                        <StackPanel Spacing="10">
+                <!--  左：外观 + 片源  -->
+                <StackPanel Grid.Column="0" Spacing="12">
+                    <Border Classes="luna-card" Padding="14,12">
+                        <StackPanel Spacing="8">
                             <TextBlock Classes="section" Text="外观" />
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock
-                                    Classes="body"
-                                    Text="深色主题"
-                                    VerticalAlignment="Center" />
-                                <ToggleButton Theme="{StaticResource LunaSwitch}"
-                                    Grid.Column="1"
-                                    Click="OnThemeSwitchClick"
-                                    IsChecked="{Binding IsDarkTheme, Mode=OneWay}" />
-                            </Grid>
+                            <arc:ThemeSwitcher
+                                Appearance="{Binding ThemeAppearance}"
+                                HorizontalAlignment="Left"
+                                Text="{Binding ThemeLabel}"
+                                ThemeChangeRequested="OnThemeChangeRequested"
+                                Variant="Reveal" />
                             <TextBlock
                                 Classes="hint"
-                                Text="{Binding ThemeLabel, StringFormat='当前主题：{0}'}" />
-                            <TextBlock
-                                Classes="hint"
-                                Text="标题栏、导航栏与页面共用同一套色板，切换后整体一致。" />
+                                Text="标题栏、导航栏与页面共用同一套色板，切换后整体一致。"
+                                TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
                     <!--  片源  -->
-                    <Border Classes="luna-card" Padding="16,14">
-                        <StackPanel Spacing="10">
+                    <Border Classes="luna-card" Padding="14,12">
+                        <StackPanel Spacing="8">
                             <TextBlock Classes="section" Text="片源 · 网络资源站" />
-                            <arc:Button
-                                Command="{Binding UpdateSourcesCommand}"
-                                HorizontalAlignment="Left"
-                                IsLoading="{Binding IsUpdatingSources}"
-                                Size="Small">
-                                <TextBlock FontSize="11" Text="更新片源" />
-                            </arc:Button>
-                            <TextBlock Classes="hint" Text="订阅地址（留空则用内置清单）" />
-                            <TextBox Theme="{StaticResource LunaTextBox}" Watermark="https://pz.v88.qzz.io/?format=0&amp;source=full" Text="{Binding Config.SourceSubscriptionUrl, Mode=TwoWay}" />
-                            <Grid ColumnDefinitions="*,Auto">
+                            <arc:Input
+                                Description="留空则用内置清单"
+                                Label="订阅地址"
+                                Placeholder="源地址"
+                                Text="{Binding Config.SourceSubscriptionUrl, Mode=TwoWay}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                 <TextBlock
-                                    Classes="body"
-                                    Text="允许成人内容源（默认隐藏）"
+                                    Classes="hint"
+                                    Text="全部片源都会导入；搜索时用下面的小字切换检索范围。"
+                                    TextWrapping="Wrap"
                                     VerticalAlignment="Center" />
-                                <ToggleButton Theme="{StaticResource LunaSwitch}"
+                                <!--  成人搜索的入口：刻意做小、和说明文字同色，不主动引人注意  -->
+                                <arc:Button
+                                    Command="{Binding SetSearchScopeCommand}"
+                                    CommandParameter="{Binding AdultScopeToggle}"
+                                    Content="{Binding AdultModeLabel}"
+                                    FontSize="10.5"
                                     Grid.Column="1"
-                                    IsChecked="{Binding Config.AllowAdultContent, Mode=TwoWay}" />
+                                    Height="22"
+                                    MinHeight="0"
+                                    Padding="6,0"
+                                    ToolTip.Tip="切换检索范围"
+                                    Variant="Ghost" />
                             </Grid>
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <arc:Button
+                                    Command="{Binding UpdateSourcesCommand}"
+                                    Content="更新片源"
+                                    IsLoading="{Binding IsUpdatingSources}"
+                                    Size="Small" />
+                                <TextBlock
+                                    Classes="hint"
+                                    Grid.Column="1"
+                                    Text="{Binding SourceCaption}"
+                                    VerticalAlignment="Center" />
+                            </Grid>
+
                             <Border
                                 Background="{DynamicResource LunaTint}"
                                 BorderBrush="{DynamicResource LunaBorderSoft}"
                                 BorderThickness="1"
                                 CornerRadius="8"
-                                MaxHeight="142"
-                                Padding="4">
+                                MaxHeight="300"
+                                Padding="10,6">
                                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                                     <ItemsRepeater ItemsSource="{Binding Sources}">
                                         <ItemsRepeater.Layout>
-                                            <layout:StackLayout />
+                                            <layout:StackLayout Spacing="2" />
                                         </ItemsRepeater.Layout>
                                         <ItemsRepeater.ItemTemplate>
                                             <DataTemplate x:DataType="vm:SourceRow">
                                                 <Grid
-                                                    ColumnDefinitions="Auto,*,Auto"
-                                                    ColumnSpacing="6"
-                                                    Margin="4,3">
-                                                    <TextBlock
-                                                        FontSize="10"
-                                                        Foreground="{DynamicResource LunaTextMuted}"
-                                                        Text="{Binding StatusText}"
-                                                        VerticalAlignment="Center"
-                                                        Width="36" />
-                                                    <TextBlock
+                                                    ColumnDefinitions="*,Auto"
+                                                    ColumnSpacing="8"
+                                                    Margin="0,3">
+                                                    <StackPanel Spacing="1" VerticalAlignment="Center">
+                                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                                            <TextBlock
+                                                                FontSize="11.5"
+                                                                Foreground="{DynamicResource LunaText}"
+                                                                Text="{Binding Name}"
+                                                                TextTrimming="CharacterEllipsis" />
+                                                            <arc:Badge
+                                                                Content="🔞 成人"
+                                                                IsVisible="{Binding IsAdult}"
+                                                                Size="Small"
+                                                                Tone="Danger" />
+                                                        </StackPanel>
+                                                        <TextBlock
+                                                            FontSize="10"
+                                                            Foreground="{DynamicResource LunaTextMuted}"
+                                                            Text="{Binding Host}"
+                                                            TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <arc:Switch
                                                         Grid.Column="1"
-                                                        FontSize="10.5"
-                                                        Foreground="{DynamicResource LunaText}"
-                                                        Text="{Binding DisplayName}"
-                                                        TextTrimming="CharacterEllipsis"
-                                                        ToolTip.Tip="{Binding ApiUrl}"
+                                                        IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                                        ToolTip.Tip="{Binding StatusText}"
                                                         VerticalAlignment="Center" />
-                                                    <arc:Button
-                                                        Grid.Column="2"
-                                                        Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ToggleSourceCommand}"
-                                                        CommandParameter="{Binding}"
-                                                        Size="Small"
-                                                        Variant="Ghost">
-                                                        <TextBlock FontSize="10" Text="{Binding ToggleText}" />
-                                                    </arc:Button>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsRepeater.ItemTemplate>
@@ -145,105 +152,102 @@
                     </Border>
                 </StackPanel>
 
-                <!--  播放器 + 下载  -->
-                <StackPanel Grid.Column="1" Spacing="14">
-                    <Border Classes="luna-card" Padding="16,14">
-                        <StackPanel Spacing="10">
-                            <TextBlock Classes="section" Text="播放器" />
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock
-                                    Classes="body"
-                                    Text="在应用内播放"
-                                    VerticalAlignment="Center" />
-                                <ToggleButton Theme="{StaticResource LunaSwitch}"
-                                    Grid.Column="1"
-                                    IsChecked="{Binding Config.UseEmbeddedPlayer, Mode=TwoWay}" />
-                            </Grid>
-                            <TextBlock Classes="hint" Text="外部播放器路径（关闭内置播放时使用）" />
-                            <TextBox Theme="{StaticResource LunaTextBox}" Watermark="C:\Program Files\DAUM\PotPlayer\PotPlayerMini64.exe" Text="{Binding Config.PlayerPath, Mode=TwoWay}" />
-                            <TextBlock Classes="hint" Text="启动参数（{url} / {title}）" />
-                            <TextBox Theme="{StaticResource LunaTextBox}" Watermark="&quot;{url}&quot;" Text="{Binding Config.PlayerArgs, Mode=TwoWay}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Classes="luna-card" Padding="16,14">
+                <!--  右：下载 + 行为 + AI + 数据  -->
+                <StackPanel Grid.Column="1" Spacing="12">
+                    <Border Classes="luna-card" Padding="14,12">
                         <StackPanel Spacing="10">
                             <TextBlock Classes="section" Text="下载" />
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock
-                                    Classes="body"
-                                    Text="同时下载数（1–5）"
-                                    VerticalAlignment="Center" />
-                                <TextBox Theme="{StaticResource LunaTextBox}"
+                            <Grid ColumnDefinitions="164,*" ColumnSpacing="12">
+                                <arc:NumberField
+                                    Label="同时下载"
+                                    Maximum="5"
+                                    Minimum="1"
+                                    Value="{Binding Downloads.ConcurrencyValue, Mode=TwoWay}"
+                                    VerticalAlignment="Top" />
+                                <arc:Input
                                     Grid.Column="1"
-                                    Text="{Binding Downloads.ConcurrencyText, Mode=TwoWay}"
-                                    Width="56" />
+                                    IsReadOnly="True"
+                                    Label="保存目录"
+                                    Text="{Binding Downloads.SaveDirectory, Mode=OneWay}"
+                                    VerticalAlignment="Top" />
                             </Grid>
-                            <TextBlock Classes="hint" Text="保存目录" />
-                            <TextBox Theme="{StaticResource LunaTextBox}" Text="{Binding Downloads.SaveDirectory, Mode=OneWay}" />
-                            <TextBlock Classes="hint" Text="N_m3u8DL-RE 路径（留空自动在 tools\win64 里找）" />
-                            <TextBox Theme="{StaticResource LunaTextBox}" Watermark="src\tools\win64\N_m3u8DL-RE.exe" Text="{Binding Config.DownloadToolPath, Mode=TwoWay}" />
+                            <arc:Input
+                                Label="N_m3u8DL-RE 路径"
+                                Placeholder="src\tools\win64\N_m3u8DL-RE.exe"
+                                Text="{Binding Config.DownloadToolPath, Mode=TwoWay}" />
+                            <TextBlock
+                                Classes="hint"
+                                Text="同时下载 1~5 个任务；保存目录只影响之后加入的任务，下载工具留空时自动到 tools\win64 里找。"
+                                TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
-                    <Border Classes="luna-card" Padding="16,14">
-                        <StackPanel Spacing="10">
+                    <Border Classes="luna-card" Padding="14,12">
+                        <StackPanel Spacing="8">
                             <TextBlock Classes="section" Text="行为" />
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock
-                                    Classes="body"
-                                    Text="记录播放历史"
-                                    VerticalAlignment="Center" />
-                                <ToggleButton Theme="{StaticResource LunaSwitch}"
-                                    Grid.Column="1"
-                                    IsChecked="{Binding Config.SaveHistory, Mode=TwoWay}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock
-                                    Classes="body"
-                                    Text="语音说「播放」就自动开播"
-                                    VerticalAlignment="Center" />
-                                <ToggleButton Theme="{StaticResource LunaSwitch}"
-                                    Grid.Column="1"
-                                    IsChecked="{Binding Config.AutoPlayOnAi, Mode=TwoWay}" />
-                            </Grid>
+                            <arc:Switch
+                                Content="记录播放历史"
+                                HorizontalAlignment="Left"
+                                IsChecked="{Binding Config.SaveHistory, Mode=TwoWay}" />
+                            <arc:Switch
+                                Content="语音说「播放」就自动开播"
+                                HorizontalAlignment="Left"
+                                IsChecked="{Binding Config.AutoPlayOnAi, Mode=TwoWay}" />
                             <TextBlock Classes="hint" Text="播放进度与历史写入 luna.db。" />
                         </StackPanel>
                     </Border>
-                </StackPanel>
 
-                <!--  AI + 数据  -->
-                <StackPanel Grid.Column="2" Spacing="14">
-                    <Border Classes="luna-card" Padding="16,14">
-                        <StackPanel Spacing="10">
+                    <Border Classes="luna-card" Padding="14,12">
+                        <StackPanel Spacing="8">
                             <TextBlock Classes="section" Text="AI · OpenAI 兼容接口" />
-                            <TextBlock Classes="hint" Text="BaseUrl" />
-                            <TextBox Theme="{StaticResource LunaTextBox}" Watermark="https://api.deepseek.com/v1" Text="{Binding Config.AiBaseUrl, Mode=TwoWay}" />
-                            <TextBlock Classes="hint" Text="ApiKey" />
-                            <TextBox Theme="{StaticResource LunaTextBox}" Watermark="sk-..." Text="{Binding Config.AiApiKey, Mode=TwoWay}" />
-                            <TextBlock Classes="hint" Text="模型" />
-                            <TextBox Theme="{StaticResource LunaTextBox}" Watermark="deepseek-chat" Text="{Binding Config.AiModel, Mode=TwoWay}" />
-                            <arc:Button
-                                Command="{Binding TestAiCommand}"
-                                HorizontalAlignment="Left"
-                                IsLoading="{Binding IsTestingAi}"
-                                Size="Small">
-                                <TextBlock FontSize="11" Text="测试连接" />
-                            </arc:Button>
-                            <TextBlock Classes="hint" Text="留空则使用本地规则解析，完全离线可用。" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                <arc:Input
+                                    Label="BaseUrl"
+                                    Placeholder="https://api.deepseek.com/v1"
+                                    Text="{Binding Config.AiBaseUrl, Mode=TwoWay}" />
+                                <arc:Input
+                                    Grid.Column="1"
+                                    Label="模型"
+                                    Placeholder="deepseek-chat"
+                                    Text="{Binding Config.AiModel, Mode=TwoWay}" />
+                            </Grid>
+                            <arc:Input
+                                Label="ApiKey"
+                                Placeholder="sk-..."
+                                Text="{Binding Config.AiApiKey, Mode=TwoWay}" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <arc:Button
+                                    Command="{Binding TestAiCommand}"
+                                    Content="测试连接"
+                                    IsLoading="{Binding IsTestingAi}"
+                                    Size="Small"
+                                    Variant="Secondary" />
+                                <TextBlock
+                                    Classes="hint"
+                                    Grid.Column="1"
+                                    Text="留空则使用本地规则解析，完全离线可用。"
+                                    TextWrapping="Wrap"
+                                    VerticalAlignment="Center" />
+                            </Grid>
                         </StackPanel>
                     </Border>
 
-                    <Border Classes="luna-card" Padding="16,14">
-                        <StackPanel Spacing="10">
+                    <Border Classes="luna-card" Padding="14,12">
+                        <StackPanel Spacing="8">
                             <TextBlock Classes="section" Text="数据" />
-                            <arc:Button
-                                Command="{Binding OpenDataFolderCommand}"
-                                HorizontalAlignment="Left"
-                                Size="Small">
-                                <TextBlock FontSize="11" Text="打开配置目录" />
-                            </arc:Button>
-                            <TextBlock Classes="hint" Text="{Binding SettingsStatus}" TextWrapping="Wrap" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <arc:Button
+                                    Command="{Binding OpenDataFolderCommand}"
+                                    Content="打开配置目录"
+                                    Size="Small"
+                                    Variant="Secondary" />
+                                <TextBlock
+                                    Classes="hint"
+                                    Grid.Column="1"
+                                    Text="{Binding SettingsStatus}"
+                                    TextWrapping="Wrap"
+                                    VerticalAlignment="Center" />
+                            </Grid>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -255,7 +259,8 @@
             BorderBrush="{DynamicResource LunaBorderSoft}"
             BorderThickness="0,1,0,0"
             Grid.Row="2"
-            Padding="24,10">
+            Margin="0,10,0,0"
+            Padding="20,8">
             <TextBlock
                 Classes="hint"
                 Text="{Binding AiMessage}"

@@ -10,6 +10,7 @@
     <PackageVersion Include="System.Speech" Version="8.0.0" />
     <PackageVersion Include="TKCode.Arc" Version="$(ArcVersion)" />
     <PackageVersion Include="TKCode.Arc.Fonts" Version="$(ArcVersion)" />
+    <PackageVersion Include="TKCode.Arc.Blocks" Version="$(ArcVersion)" />
     <PackageVersion Include="TKCode.Spyglass.Agent" Version="0.2.3" />
     <PackageVersion Include="NAudio" Version="2.2.1" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />

@@ -15,6 +15,7 @@
         <PackageReference Include="System.Speech" />
         <PackageReference Include="TKCode.Arc" />
         <PackageReference Include="TKCode.Arc.Fonts" />
+		<PackageReference Include="TKCode.Arc.Blocks" />
         <PackageReference Include="CommunityToolkit.Mvvm" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />

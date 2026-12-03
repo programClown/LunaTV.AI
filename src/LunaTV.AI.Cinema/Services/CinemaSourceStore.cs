@@ -16,7 +16,11 @@ public sealed class CinemaSourceStore
         TypeInfoResolver = CinemaJsonContext.Default
     };
 
-    public sealed record Snapshot(DateTime? SubscribedAt, string? SubscriptionUrl, List<CinemaSource> Sources);
+    public sealed record Snapshot(
+        DateTime? SubscribedAt,
+        string? SubscriptionUrl,
+        List<CinemaSource> Sources,
+        int SelectionVersion = 0);
 
     private readonly string _path;
 

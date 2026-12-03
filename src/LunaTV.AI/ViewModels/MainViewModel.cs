@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
+using TKCode.Arc;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,19 +16,35 @@ using LunaTV.AI.Storage.Models;
 namespace LunaTV.AI.ViewModels;
 
 /// <summary>设置面板里的一行片源。</summary>
-public sealed class SourceRow
+public sealed partial class SourceRow : ObservableObject
 {
     public required string Key { get; init; }
     public required string Name { get; init; }
     public required string ApiUrl { get; init; }
     public bool IsAdult { get; init; }
-    public bool Enabled { get; init; }
 
-    public string DisplayName => IsAdult ? $"🔞 {Name}" : Name;
+    /// <summary>是否参与搜索；由设置页的开关双向绑定。</summary>
+    [ObservableProperty] private bool _enabled;
+
+    /// <summary>拨动开关后的落盘回调，由 ViewModel 注入。</summary>
+    public Action<SourceRow, bool>? Toggled { get; init; }
+
+    public string DisplayName => Name;
+
+    /// <summary>列表里只显示主机名，省地方也更干净。</summary>
+    public string Host =>
+        Uri.TryCreate(ApiUrl, UriKind.Absolute, out var uri) ? uri.Host : ApiUrl;
 
     public string StatusText => Enabled ? "已启用" : "已停用";
 
     public string ToggleText => Enabled ? "停用" : "启用";
+
+    partial void OnEnabledChanged(bool value)
+    {
+        OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(ToggleText));
+        Toggled?.Invoke(this, value);
+    }
 }
 
 /// <summary>详情页剧集列表里的一集。</summary>
@@ -101,7 +119,7 @@ public partial class MainViewModel : ObservableObject
 
     // ---------------- 结果分页 --------------
     /// <summary>每页的卡片数量，四列 × 四行。</summary>
-    public const int PageSize = 16;
+    public const int PageSize = 12;
 
     private readonly List<Movie> _allMovies = new();
 
@@ -129,9 +147,40 @@ public partial class MainViewModel : ObservableObject
     /// <summary>详情页也挂在「发现」这条线上，左侧导航保持高亮。</summary>
     public bool IsDiscoverActive => Page is "discover" or "detail";
 
+    /// <summary>Sidebar 的 SelectedKey 桥接：detail 不是导航项，仍高亮「发现」。</summary>
+    public string SidebarSelectedKey
+    {
+        get => Page == "detail" ? "discover" : Page;
+        set
+        {
+            if (!string.IsNullOrEmpty(value) && value != Page)
+                Page = value;
+        }
+    }
+
+    /// <summary>Sidebar 行尾的计数（空字符串则不显示）。</summary>
+    public string? HistoryBadge => HistoryCount > 0 ? HistoryCount.ToString(CultureInfo.InvariantCulture) : null;
+
+    [ObservableProperty] private string? _downloadBadge;
+
+    /// <summary>Arc Pagination 是 1 基的，这里做一层桥接。</summary>
+    public int CurrentPage
+    {
+        get => PageIndex + 1;
+        set
+        {
+            var index = Math.Clamp(value - 1, 0, Math.Max(0, PageCount - 1));
+            if (index != PageIndex) ShowPage(index);
+        }
+    }
+
     public bool IsDarkTheme => Config.Theme != "Light";
 
     public string ThemeLabel => IsDarkTheme ? "深色" : "浅色";
+
+    /// <summary>Arc ThemeSwitcher 只认枚举，这里把 Config.Theme 映射过去。</summary>
+    public ThemeSwitcherAppearance ThemeAppearance =>
+        IsDarkTheme ? ThemeSwitcherAppearance.Dark : ThemeSwitcherAppearance.Light;
 
     public DownloadsViewModel Downloads { get; }
 
@@ -143,7 +192,10 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(IsDownloadsPage));
         OnPropertyChanged(nameof(IsSettingsPage));
         OnPropertyChanged(nameof(IsDiscoverActive));
+        OnPropertyChanged(nameof(SidebarSelectedKey));
     }
+
+    partial void OnHistoryCountChanged(int value) => OnPropertyChanged(nameof(HistoryBadge));
 
     [RelayCommand]
     private void Navigate(string page) => Page = page;
@@ -155,6 +207,25 @@ public partial class MainViewModel : ObservableObject
         ApplyTheme();
         await _configStore.SaveAsync(Config);
     }
+
+    /// <summary>搜索范围二选一：normal = 只搜普通片源，adult = 只搜 🔞 成人片源。</summary>
+    [RelayCommand]
+    private async Task SetSearchScopeAsync(string scope)
+    {
+        var adult = string.Equals(scope, "adult", StringComparison.OrdinalIgnoreCase);
+        if (Config.AllowAdultContent == adult) return;
+
+        Config.AllowAdultContent = adult;
+        OnPropertyChanged(nameof(AdultModeLabel));
+        OnPropertyChanged(nameof(AdultScopeToggle));
+        await _configStore.SaveAsync(Config);
+    }
+
+    /// <summary>搜索范围那个小按钮的文案，刻意用中性说法，不写「成人」。</summary>
+    public string AdultModeLabel => Config.AllowAdultContent ? "扩展" : "标准";
+
+    /// <summary>点一下切到另一侧，交给 <see cref="SetSearchScopeCommand"/>。</summary>
+    public string AdultScopeToggle => Config.AllowAdultContent ? "normal" : "adult";
 
     /// <summary>切主题：把 Luna 配色令牌整体换成另一套，界面即时刷新。</summary>
     private void ApplyTheme() => LunaTV.AI.Theming.LunaPalette.Apply(IsDarkTheme);
@@ -222,7 +293,7 @@ public partial class MainViewModel : ObservableObject
         ApplyTheme();
         RefreshDerived();
 
-        await Downloads.InitializeAsync();
+        await Downloads.InitializeAsync(Config);
 
         await _cinema.EnsureLoadedAsync();
         RefreshSources();
@@ -247,12 +318,17 @@ public partial class MainViewModel : ObservableObject
         SourceCaption = $"{_cinema.Sources.Count(s => s.Enabled)} / {_cinema.Sources.Count} 个源";
         OnPropertyChanged(nameof(IsDarkTheme));
         OnPropertyChanged(nameof(ThemeLabel));
+        OnPropertyChanged(nameof(ThemeAppearance));
+        OnPropertyChanged(nameof(PlayActionLabel));
     }
+
+    /// <summary>详情页播放按钮文案：跟随「用默认浏览器打开」开关。</summary>
+    public string PlayActionLabel => Config.OpenInBrowser ? "在浏览器里播放" : "播放选中集";
 
     private void RefreshSources()
     {
         Sources.Clear();
-        foreach (var source in _cinema.Sources.OrderByDescending(s => s.Enabled).ThenBy(s => s.Name))
+        foreach (var source in _cinema.Sources.OrderBy(s => s.IsAdult).ThenBy(s => s.Name))
         {
             Sources.Add(new SourceRow
             {
@@ -260,7 +336,8 @@ public partial class MainViewModel : ObservableObject
                 Name = source.Name,
                 ApiUrl = source.ApiUrl,
                 IsAdult = source.IsAdult,
-                Enabled = source.Enabled
+                Enabled = source.Enabled,
+                Toggled = OnSourceToggled
             });
         }
 
@@ -308,6 +385,22 @@ public partial class MainViewModel : ObservableObject
     private static string BuildCaption(string keyword) =>
         keyword.Length == 0 ? "最新上架" : $"“{keyword}” 的搜索结果";
 
+    /// <summary>首屏只用第一个启用的源抓一页热门/最新，够填满首页就行，不批量打几十个源。</summary>
+    private List<string> FastSourceKeys()
+    {
+        var first = _cinema.Sources
+            .Where(s => s.Enabled && s.IsUsable && s.IsAdult == Config.AllowAdultContent)
+            .Select(s => s.Key)
+            .Take(2)
+            .ToList();
+
+        // 没有成人源可用时退回到任意一个启用源，避免首屏直接空着。
+        if (first.Count == 0 && !Config.AllowAdultContent)
+            first = _cinema.Sources.Where(s => s.Enabled && s.IsUsable).Select(s => s.Key).Take(2).ToList();
+
+        return first;
+    }
+
     [RelayCommand]
     private async Task UseSuggestionAsync(string suggestion)
     {
@@ -319,14 +412,26 @@ public partial class MainViewModel : ObservableObject
     {
         ResultCaption = caption;
 
+        if (Config.AllowAdultContent && !_cinema.Sources.Any(s => s.Enabled && s.IsAdult))
+        {
+            Movies.Clear();
+            _allMovies.Clear();
+            PageIndex = 0;
+            UpdatePager();
+            ResultCaption = caption;
+            AiMessage = "还没有启用任何 🔞 成人源：到「设置 · 片源」里打开至少一个，再在搜索框右侧切到「扩展」。";
+            return;
+        }
+
         var options = new CinemaSearchOptions
         {
             AllowAdult = Config.AllowAdultContent,
+            AdultOnly = Config.AllowAdultContent,
             MaxPagesPerSource = pages ?? Math.Clamp(Config.SearchPagesPerSource, 1, 10),
             FilterIrrelevant = keyword.Length > 0,
-            SourceKeys = fast
-                ? _cinema.PreferredSources().Select(s => s.Key).ToList()
-                : null
+            SourceKeys = fast ? FastSourceKeys() : null,
+            // 首屏只打一两个源，死线也砍短一点，别让一个挂掉的源把整屏拖到 8 秒。
+            SourceTimeout = fast ? TimeSpan.FromSeconds(5) : TimeSpan.FromSeconds(8)
         };
 
         Movies.Clear();
@@ -334,24 +439,40 @@ public partial class MainViewModel : ObservableObject
         PageIndex = 0;
         UpdatePager();
 
-        // 哪个源先返回就先上屏，不必等最慢的那个；当前页填满就不再往下追加。
-        async Task ShowPartial(IReadOnlyList<CinemaItem> batch)
+        // 几十个源会返回同一部片，这里按片名归并成一条，界面上就是一个统一列表。
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var collected = new List<Movie>(300);
+
+        // 各源陆续返回，先攒着；全部收齐后再统一排序分页，避免列表按「谁先回来」成段。
+        async Task Collect(IReadOnlyList<CinemaItem> batch)
         {
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 foreach (var item in batch)
                 {
-                    if (_allMovies.Count >= 300) break;
+                    if (collected.Count >= 300) break;
                     if (!Accept(item, genre)) continue;
-                    _allMovies.Add(MovieMapper.From(item));
+                    if (!seen.Add(DedupeKey(item.Title))) continue;
+                    collected.Add(MovieMapper.From(item));
                 }
-
-                AppendToCurrentPage();
             });
         }
 
-        var result = await _cinema.SearchAsync(keyword, options, onPartial: ShowPartial);
+        var result = await _cinema.SearchAsync(keyword, options, onPartial: Collect);
         SourceCaption = $"{result.SuccessCount}/{result.QueryCount} 个源 · {result.Elapsed.TotalSeconds:0.0}s";
+
+        // 统一列表：年份新的在前，同年按评分、片名排，同源条目自然被打散。
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            _allMovies.Clear();
+            foreach (var movie in collected
+                         .OrderByDescending(m => m.Year)
+                         .ThenByDescending(m => m.Rating)
+                         .ThenBy(m => m.Title, StringComparer.OrdinalIgnoreCase))
+                _allMovies.Add(movie);
+
+            ShowPage(0);
+        });
 
         if (HasMovies)
         {
@@ -406,6 +527,7 @@ public partial class MainViewModel : ObservableObject
         HasNextPage = PageIndex < PageCount - 1;
         OnPropertyChanged(nameof(PageText));
         OnPropertyChanged(nameof(HasPages));
+        OnPropertyChanged(nameof(CurrentPage));
     }
 
     [RelayCommand] private void NextPage() => ShowPage(PageIndex + 1);
@@ -416,6 +538,10 @@ public partial class MainViewModel : ObservableObject
         genre is null
         || item.TypeName is null
         || item.TypeName.Contains(genre, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>跨源归并用的键：片名去掉空白与标点后比较（与标题相关性判断同一套归一化）。</summary>
+    private static string DedupeKey(string? title) =>
+        LunaTV.AI.Cinema.Search.TitleMatcher.Normalize(title);
 
     // ---------------- 影片详情 --------------
     [ObservableProperty] private Movie? _selectedMovie;
@@ -570,6 +696,7 @@ public partial class MainViewModel : ObservableObject
     {
         var active = _downloads.ActiveCount;
         DownloadCaption = active > 0 ? $"下载中心 · {active} 个任务下载中" : "下载中心";
+        DownloadBadge = active > 0 ? active.ToString(CultureInfo.InvariantCulture) : null;
     }
 
     // ---------------- 播放与历史 --------------
@@ -707,7 +834,8 @@ public partial class MainViewModel : ObservableObject
         SourcesStatus = "正在拉取订阅清单…";
         try
         {
-            var added = await _cinema.UpdateSourcesAsync(Config.SourceSubscriptionUrl, Config.AllowAdultContent);
+            // 订阅清单无论当前搜普通还是成人，都全量导入：两种模式各自挑自己要用的源。
+            var added = await _cinema.UpdateSourcesAsync(Config.SourceSubscriptionUrl, includeAdult: true);
             RefreshSources();
             SourcesStatus = added > 0
                 ? $"已更新，新增 {added} 个源；当前可用 {_cinema.Sources.Count(s => s.Enabled)} 个。"
@@ -731,6 +859,23 @@ public partial class MainViewModel : ObservableObject
 
         await _cinema.SetSourceEnabledAsync(row.Key, !row.Enabled);
         RefreshSources();
+    }
+
+    /// <summary>设置页开关拨动后立即落盘，不重建列表，避免开关跳动。</summary>
+    private async void OnSourceToggled(SourceRow row, bool enabled)
+    {
+        try
+        {
+            await _cinema.SetSourceEnabledAsync(row.Key, enabled);
+        }
+        catch (Exception ex)
+        {
+            SourcesStatus = $"保存片源开关失败：{ex.Message}";
+        }
+        finally
+        {
+            SourceCaption = $"{_cinema.Sources.Count(s => s.Enabled)} / {_cinema.Sources.Count} 个源";
+        }
     }
 
     // ---------------- 设置 ----------------

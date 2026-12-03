@@ -16,54 +16,49 @@ public interface IPlayerService
 public sealed record PlayResult(bool Ok, string Message);
 
 /// <summary>
-/// 外部播放器调度：优先用配置里的播放器路径 + 参数模板启动；
-/// 没配置就用系统默认方式打开（浏览器 / 系统播放器）。
+/// 用系统默认浏览器打开片源地址。详情页打开「用默认浏览器播放」时走这条路，
+/// 适合浏览器里装着播放插件、或者只想把链接留在浏览器里的场景。
 /// </summary>
-public sealed class ExternalPlayerService : IPlayerService
+public sealed class BrowserPlayerService : IPlayerService
 {
-    public string Describe(AppConfig config)
-    {
-        if (string.IsNullOrWhiteSpace(config.PlayerPath)) return "系统默认播放器";
-        var name = Path.GetFileNameWithoutExtension(config.PlayerPath);
-        return File.Exists(config.PlayerPath) ? name : $"{name}（路径不存在）";
-    }
+    public string Describe(AppConfig config) => "默认浏览器";
 
     public Task<PlayResult> PlayAsync(Movie movie, AppConfig config, double startSeconds = 0)
     {
         var url = movie.PlayUrl?.Trim() ?? string.Empty;
         if (url.Length == 0)
             return Task.FromResult(new PlayResult(false,
-                $"《{movie.Title}》还没有片源地址。到「设置 · 影片源」里接上你的 API，就能直接播放。"));
+                $"《{movie.Title}》还没有片源地址，先在详情页解析一次。"));
 
         try
         {
-            if (!string.IsNullOrWhiteSpace(config.PlayerPath))
-            {
-                if (!File.Exists(config.PlayerPath))
-                    return Task.FromResult(new PlayResult(false,
-                        $"找不到播放器：{config.PlayerPath}。请到「设置 · 播放器」里检查路径。"));
-
-                var args = string.IsNullOrWhiteSpace(config.PlayerArgs) ? "\"{url}\"" : config.PlayerArgs;
-                args = args.Replace("{url}", url, StringComparison.Ordinal)
-                           .Replace("{title}", movie.Title, StringComparison.Ordinal);
-
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = config.PlayerPath,
-                    Arguments = args,
-                    UseShellExecute = false
-                });
-            }
-            else
-            {
-                Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
-            }
-
-            return Task.FromResult(new PlayResult(true, $"已交给外部播放器：{movie.Title}"));
+            Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+            return Task.FromResult(new PlayResult(true, $"已用浏览器打开：{movie.Title}"));
         }
         catch (Exception ex)
         {
-            return Task.FromResult(new PlayResult(false, $"启动播放器失败：{ex.Message}"));
+            return Task.FromResult(new PlayResult(false, $"打开浏览器失败：{ex.Message}"));
         }
     }
+}
+
+/// <summary>按详情页开关在「应用内 Luna 播放器 / 默认浏览器」之间切换。</summary>
+public sealed class PlayerRouter : IPlayerService
+{
+    private readonly EmbeddedPlayerService _embedded;
+    private readonly BrowserPlayerService _browser;
+
+    public PlayerRouter(EmbeddedPlayerService embedded, BrowserPlayerService browser)
+    {
+        _embedded = embedded;
+        _browser = browser;
+    }
+
+    public string Describe(AppConfig config) =>
+        config.OpenInBrowser ? _browser.Describe(config) : _embedded.Describe(config);
+
+    public Task<PlayResult> PlayAsync(Movie movie, AppConfig config, double startSeconds = 0) =>
+        config.OpenInBrowser
+            ? _browser.PlayAsync(movie, config, startSeconds)
+            : _embedded.PlayAsync(movie, config, startSeconds);
 }
