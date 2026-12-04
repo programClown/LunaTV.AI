@@ -1,58 +1,26 @@
+using System;
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Styling;
 using TKCode.Arc;
+using TKCode.Arc.DesignTokens;
 
 namespace LunaTV.AI.Theming;
 
 /// <summary>
-/// Luna 的配色。切换主题时把令牌写进 Application.Resources：
-/// Luna* 是本项目自己的语义色，Arc* 是 Arc 控件库那套 Surface / Foreground / Accent 资源键，
-/// 一起覆盖才能让标题栏、输入框、开关、按钮全部跟着换皮。
+/// Luna 的配色。整套颜色只通过 ArcDesign 令牌下发，页面里不再有 Luna* 私有资源：
+/// 深浅主题各给一套令牌值，Arc 控件与普通 TextBlock 都读同一份资源，切换时一起换。
 /// </summary>
 public static class LunaPalette
 {
-    private static readonly Dictionary<string, string> DarkLuna = new()
-    {
-        ["LunaBg"] = "#0A0A0E",
-        ["LunaSide"] = "#0D0D13",
-        ["LunaCard"] = "#141420",
-        ["LunaCardHover"] = "#1B1B29",
-        ["LunaTint"] = "#101017",
-        ["LunaBorder"] = "#232332",
-        ["LunaBorderSoft"] = "#1A1A24",
-        ["LunaText"] = "#EFEDF7",
-        ["LunaTextDim"] = "#A9A7BC",
-        ["LunaTextMuted"] = "#6E6E80",
-        ["LunaAccent"] = "#6C5CE7",
-        ["LunaAccentHover"] = "#7C6DF0",
-        ["LunaAccentSoft"] = "#1B1630",
-        ["LunaNavActive"] = "#1A1834",
-        ["LunaCover"] = "#1A1A26",
-    };
+    public const string AccentHex = "#6C5CE7";
 
-    private static readonly Dictionary<string, string> LightLuna = new()
-    {
-        ["LunaBg"] = "#F5F5FA",
-        ["LunaSide"] = "#FFFFFF",
-        ["LunaCard"] = "#FFFFFF",
-        ["LunaCardHover"] = "#F1F0FA",
-        ["LunaTint"] = "#FAFAFE",
-        ["LunaBorder"] = "#E2E1EF",
-        ["LunaBorderSoft"] = "#EEEDF6",
-        ["LunaText"] = "#1B1A26",
-        ["LunaTextDim"] = "#55536A",
-        ["LunaTextMuted"] = "#8A88A0",
-        ["LunaAccent"] = "#6C5CE7",
-        ["LunaAccentHover"] = "#5B4BD6",
-        ["LunaAccentSoft"] = "#EFEDFF",
-        ["LunaNavActive"] = "#EEECFF",
-        ["LunaCover"] = "#EDECF5",
-    };
+    /// <summary>当前是否为深色。ThemeSwitcher 初始化时用它对齐外观。</summary>
+    public static bool IsDark { get; private set; } = true;
 
-    /// <summary>Arc 控件的语义色，两种主题都给一份，保证任意时刻外观完整。</summary>
-    private static readonly Dictionary<string, string> DarkArc = new()
+    private static readonly Dictionary<string, string> DarkTokens = new()
     {
         ["Background"] = "#0A0A0E",
         ["Surface"] = "#141420",
@@ -60,10 +28,16 @@ public static class LunaPalette
         ["SurfaceMuted"] = "#101017",
         ["Foreground"] = "#EFEDF7",
         ["TextSecondary"] = "#A9A7BC",
-        ["TextMuted"] = "#71718A",
+        ["TextMuted"] = "#6E6E80",
         ["Border"] = "#232332",
         ["BorderSubtle"] = "#1A1A24",
         ["BorderStrong"] = "#33334A",
+        ["Accent"] = AccentHex,
+        ["AccentStrong"] = "#7C6DF0",
+        ["AccentSubtle"] = "#1B1630",
+        ["AccentForeground"] = "#FFFFFF",
+        ["ControlOn"] = AccentHex,
+        ["ControlOnSubtle"] = "#1B1630",
         ["ControlGlyph"] = "#0A0A0E",
         ["ControlTrack"] = "#2A2A3C",
         ["ControlTrackHover"] = "#34344A",
@@ -73,7 +47,7 @@ public static class LunaPalette
         ["FocusRing"] = "#766C5CE7",
     };
 
-    private static readonly Dictionary<string, string> LightArc = new()
+    private static readonly Dictionary<string, string> LightTokens = new()
     {
         ["Background"] = "#F5F5FA",
         ["Surface"] = "#FFFFFF",
@@ -85,6 +59,12 @@ public static class LunaPalette
         ["Border"] = "#E2E1EF",
         ["BorderSubtle"] = "#EEEDF6",
         ["BorderStrong"] = "#D6D5E4",
+        ["Accent"] = AccentHex,
+        ["AccentStrong"] = "#5B4BD6",
+        ["AccentSubtle"] = "#EFEDFF",
+        ["AccentForeground"] = "#FFFFFF",
+        ["ControlOn"] = AccentHex,
+        ["ControlOnSubtle"] = "#EFEDFF",
         ["ControlGlyph"] = "#1B1A26",
         ["ControlTrack"] = "#E4E3F0",
         ["ControlTrackHover"] = "#DBDAE9",
@@ -94,56 +74,63 @@ public static class LunaPalette
         ["FocusRing"] = "#766C5CE7",
     };
 
+    /// <summary>
+    /// 把 Luna 色板写进 Arc 主题。Appearance 决定 Arc 自己算出来的那部分（阴影、状态色等），
+    /// Token 覆盖只点名品牌色与三档中性色，其余仍交给 Arc 维护。
+    /// </summary>
     public static void Apply(bool dark)
     {
-        if (Application.Current is not { } app)
-            return;
+        IsDark = dark;
 
-        Paint(app, dark ? DarkLuna : LightLuna);
-        ApplyArc(dark);
-    }
+        if (Application.Current is { } app)
+            app.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
 
-    /// <summary>
-    /// Arc 控件的外观交给 Arc 自己的主题引擎：只切 appearance + accent，再把 Luna 的语义色作为
-    /// token 覆盖交上去。这样没被我们点名的令牌（输入框底、状态色、阴影……）也会按当前外观重算。
-    /// </summary>
-    private static void ApplyArc(bool dark)
-    {
-        var overrides = dark ? DarkArc : LightArc;
+        var tokens = dark ? DarkTokens : LightTokens;
 
         ArcTheme.Apply(theme =>
         {
             theme.Appearance(dark ? ArcAppearance.Dark : ArcAppearance.Light)
-                 .Accent(Color.Parse(dark ? DarkLuna["LunaAccent"] : LightLuna["LunaAccent"]))
+                 .Accent(Color.Parse(AccentHex))
                  // 桌面信息密度：控件 28/34/40 高、圆角收一档，默认尺寸偏大。
                  .Compact();
 
-            foreach (var pair in overrides)
+            foreach (var pair in tokens)
                 theme.Token(pair.Key, pair.Value);
         });
     }
 
-    private static void Paint(Application app, Dictionary<string, string> palette)
+    /// <summary>供设计器/测试读取当前色板，界面本身只认 Arc 令牌。</summary>
+    public static IReadOnlyDictionary<string, string> Tokens(bool dark) => dark ? DarkTokens : LightTokens;
+
+    /// <summary>
+    /// 播放器固定深色：把深色令牌写进播放器窗口自己的 ResourceDictionary。
+    /// 键是 <see cref="ArcDesignTokenKind"/>，Arc 控件模板里的 DynamicResource 会先命中这一层，
+    /// 所以主界面切到浅色时播放器不跟着变。
+    /// </summary>
+    public static void ApplyPlayerDark(IResourceDictionary resources)
     {
-        foreach (var pair in palette)
+        foreach (var pair in DarkTokens)
         {
-            if (app.Resources[pair.Key] is SolidColorBrush { } existing && existing.Color == Color.Parse(pair.Value))
-                continue;
+            if (Enum.TryParse<ArcDesignTokenKind>(pair.Key, out var kind))
+                resources[kind] = new SolidColorBrush(Color.Parse(pair.Value));
+        }
 
-            var brush = new SolidColorBrush(Color.Parse(pair.Value));
-
-            // Arc 的语义色住在合并进来的主题字典里，要就地改，控件才会收到变更通知。
-            var hit = false;
-            foreach (var dictionary in app.Resources.MergedDictionaries)
-            {
-                if (dictionary is not ResourceDictionary { } rd || !rd.ContainsKey(pair.Key))
-                    continue;
-                rd[pair.Key] = brush;
-                hit = true;
-            }
-
-            if (!hit)
-                app.Resources[pair.Key] = brush;
+        // 状态色不在 Luna 的 22 个品牌/中性令牌里，这里补一套深色值。
+        foreach (var pair in PlayerStateTokens)
+        {
+            if (Enum.TryParse<ArcDesignTokenKind>(pair.Key, out var kind))
+                resources[kind] = new SolidColorBrush(Color.Parse(pair.Value));
         }
     }
+
+    private static readonly Dictionary<string, string> PlayerStateTokens = new()
+    {
+        ["Success"] = "#4CD676",
+        ["SuccessSubtle"] = "#294CD676",
+        ["Warning"] = "#FFB90F",
+        ["WarningSubtle"] = "#29FFB90F",
+        ["Danger"] = "#FF817A",
+        ["DangerSubtle"] = "#29FF817A",
+        ["Scrim"] = "#8C000000",
+    };
 }

@@ -19,7 +19,8 @@ public static class CinemaModule
             provider.GetRequiredService<CinemaSearchService>(),
             provider.GetRequiredService<CinemaDetailService>(),
             provider.GetRequiredService<CinemaCatalog>(),
-            provider.GetRequiredService<CinemaSourceStore>()));
+            provider.GetRequiredService<CinemaSourceStore>(),
+            provider.GetRequiredService<CmsClient>()));
 
         return services;
     }

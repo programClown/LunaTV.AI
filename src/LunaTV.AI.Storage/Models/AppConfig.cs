@@ -26,6 +26,8 @@ public partial class AppConfig : ObservableObject
         DownloadToolPath = string.Empty;
         Theme = "Dark";
         SaveHistory = true;
+        AutoPlayNext = true;
+        RecentSearches = new List<string>();
     }
 
     // ---------- AI（OpenAI 兼容接口） ----------
@@ -66,6 +68,12 @@ public partial class AppConfig : ObservableObject
     [ObservableProperty] public partial bool SaveHistory { get; set; }
 
     [ObservableProperty] public partial bool AutoPlayOnAi { get; set; }
+
+    /// <summary>当前集播完后自动切下一集。</summary>
+    [ObservableProperty] public partial bool AutoPlayNext { get; set; }
+
+    /// <summary>最近搜索词，最新的在前；只用于发现页的快捷入口。</summary>
+    [ObservableProperty] public partial List<string> RecentSearches { get; set; }
 
     // ---------- 派生状态（不持久化） ----------
     [JsonIgnore]

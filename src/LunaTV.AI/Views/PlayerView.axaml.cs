@@ -36,7 +36,6 @@ public partial class PlayerView : UserControl
             if (IsInteractiveSource(e.Source)) return;
             ToggleFullscreen();
         };
-
         // 进度条拖动：按下时在 SeekTrack 上捕获指针，拖动/松手统一在 Root 上做隧道处理。
         // 这样即使指针拖出轨道、或事件被其它子元素当成 Source 派发，也一定先经过这里。
         Root.AddHandler(PointerMovedEvent, OnSeekPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -80,6 +79,8 @@ public partial class PlayerView : UserControl
             case nameof(MpvPlayerWindowModel.IsPaused):
             case nameof(MpvPlayerWindowModel.IsPlaying):
             case nameof(MpvPlayerWindowModel.IsBuffering):
+            case nameof(MpvPlayerWindowModel.HasNext):
+            case nameof(MpvPlayerWindowModel.HasPrevious):
                 ShowControls();
                 if (Model?.IsPlaying == true) _hideTimer.Start();
                 else _hideTimer.Stop();
@@ -159,6 +160,8 @@ public partial class PlayerView : UserControl
     private void OnVolumePressed(object? sender, PointerPressedEventArgs e)
     {
         _draggingVolume = true;
+        _hideTimer.Stop();
+        ShowControls();
         e.Pointer.Capture(VolumeTrack);
         ApplyVolume(e.GetPosition(VolumeTrack).X);
     }
@@ -188,21 +191,37 @@ public partial class PlayerView : UserControl
 
     private void OnStopClick(object? sender, RoutedEventArgs e) => Model?.StopCommand.Execute(null);
 
-    /// <summary>点击是否落在可交互控件上（按钮/菜单等），这类点击不该被当成“拖窗口”。</summary>
-    public static bool IsInteractiveSource(object? source)
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => CloseRequested?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>点击是否落在可交互控件上（按钮/菜单/进度条等），这类点击不该被当成“拖窗口”。</summary>
+    public bool IsInteractiveSource(object? source)
     {
         if (source is not Visual v) return false;
         for (var cur = (Visual?)v; cur is not null; cur = cur.GetVisualParent())
         {
             if (cur is Button or MenuItem or RepeatButton or Slider) return true;
+            if (ReferenceEquals(cur, SeekTrack) || ReferenceEquals(cur, VolumeTrack) || ReferenceEquals(cur, ControlBar))
+                return true;
         }
         return false;
     }
 
-    private void OnSpeedClick(object? sender, RoutedEventArgs e)
+    private void OnSpeedItemClicked(object? sender, TKCode.Arc.MenuEntryClickedEventArgs e)
     {
-        if (sender is MenuItem { Tag: string tag } && double.TryParse(tag, out var speed))
+        if (e.Entry.Header is not string text) return;
+
+        // 行标题就是 "1.5x" 这样的显示文本；去掉后缀再按不变文化解析。
+        if (double.TryParse(text.TrimEnd('x', 'X'), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var speed))
             Model?.SetSpeed(speed);
+    }
+
+    /// <summary>每次打开都把当前倍速标成选中，菜单里能一眼看到现在用的是哪一档。</summary>
+    private void OnSpeedMenuOpened(object? sender, RoutedEventArgs e)
+    {
+        var current = Model?.SpeedText;
+        foreach (var entry in SpeedMenu.Items.OfType<TKCode.Arc.MenuEntry>())
+            entry.IsChecked = string.Equals(entry.Header as string, current, StringComparison.OrdinalIgnoreCase);
     }
 
     private void OnFullscreenClick(object? sender, RoutedEventArgs e) => ToggleFullscreen();
@@ -261,9 +280,9 @@ public partial class PlayerView : UserControl
     private void HideControls()
     {
         Controls.Opacity = 0;
-        // 只藏不卸载命中测试：控件虽然看不见，但第一次点击/拖动仍能落在进度条、按钮上，
-        // 不然用户得先晃一下鼠标唤醒控制层，第一下拖动就会被吞掉（表现为“进度条拖不动”）。
-        Controls.IsHitTestVisible = true;
+        // 控制层隐藏时不再接收点击：否则点在“看不见的暂停键”上仍会触发动作。
+        // 指针移到画面上时由 Root 的 PointerMoved 重新点亮控制层。
+        Controls.IsHitTestVisible = false;
         Cursor = new Cursor(StandardCursorType.None);
     }
 
@@ -291,6 +310,16 @@ public partial class PlayerView : UserControl
         var model = Model;
         var isFullscreen = (TopLevel.GetTopLevel(this) as Window)?.WindowState == WindowState.FullScreen;
 
+        // 0~9：跳到全片的百分比位置（0 = 开头，9 = 90%）。
+        if (e.Key is >= Key.D0 and <= Key.D9)
+        {
+            var fraction = (e.Key - Key.D0) / 10.0;
+            model?.SeekToFraction(fraction);
+            ShowControls();
+            e.Handled = true;
+            return;
+        }
+
         switch (e.Key)
         {
             case Key.F1:
@@ -298,12 +327,15 @@ public partial class PlayerView : UserControl
                 ToggleShortcuts();
                 break;
             case Key.Space:
+            case Key.K:
                 model?.PlayPauseCommand.Execute(null);
                 break;
             case Key.Left:
+            case Key.J:
                 model?.BackwardCommand.Execute(null);
                 break;
             case Key.Right:
+            case Key.L:
                 model?.ForwardCommand.Execute(null);
                 break;
             case Key.Up:
@@ -314,6 +346,12 @@ public partial class PlayerView : UserControl
                 break;
             case Key.M:
                 model?.ToggleMuteCommand.Execute(null);
+                break;
+            case Key.N:
+                model?.PlayNextCommand.Execute(null);
+                break;
+            case Key.P:
+                model?.PlayPreviousCommand.Execute(null);
                 break;
             case Key.F:
                 ToggleFullscreen();

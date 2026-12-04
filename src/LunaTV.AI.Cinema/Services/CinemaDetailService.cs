@@ -18,6 +18,11 @@ public sealed class CinemaDetailService
             throw new InvalidOperationException("该来源属于成人内容，已按设置隐藏");
 
         var detail = await _client.DetailAsync(source, vodId, ct).ConfigureAwait(false);
+
+        // 源没标成人，但这条影片的 type_name 命中了成人分类：普通模式下同样不放行。
+        if (detail.IsAdult && !allowAdult)
+            throw new InvalidOperationException("该影片属于成人内容，已按设置隐藏");
+
         return detail;
     }
 

@@ -1,11 +1,11 @@
 <arc:ArcWindow
-    Background="{DynamicResource LunaBg}"
-    Height="720"
+    Background="{arc:ArcDesignTokenResource Background}"
+    Height="700"
     Icon="avares://LunaTV.AI/Assets/lunatv.png"
     MinHeight="600"
     MinWidth="1000"
     Title="LunaTV"
-    Width="1200"
+    Width="1180"
     WindowStartupLocation="CenterScreen"
     d:DesignHeight="820"
     d:DesignWidth="1300"
@@ -20,12 +20,13 @@
     xmlns:views="clr-namespace:LunaTV.AI.Views"
     xmlns:vm="clr-namespace:LunaTV.AI.ViewModels"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
     <arc:ArcWindow.TitleBar>
         <arc:TitleBar
-            Background="{DynamicResource LunaSide}"
-            BorderBrush="{DynamicResource LunaBorder}"
+            Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+            BorderBrush="{arc:ArcDesignTokenResource Border}"
             BorderThickness="0,0,0,1"
-            Foreground="{DynamicResource LunaText}"
+            Foreground="{arc:ArcDesignTokenResource Foreground}"
             Height="36"
             Padding="10,0"
             ShowTopmostButton="False">
@@ -37,15 +38,9 @@
             </arc:TitleBar.Icon>
             <arc:TitleBar.RightContent>
                 <arc:ThemeSwitcher
-                    Appearance="{Binding ThemeAppearance}"
-                    Background="Transparent"
-                    Height="28"
                     IsIconOnly="True"
-                    Margin="4,0,8,0"
-                    ThemeChangeRequested="OnThemeChangeRequested"
                     ToolTip.Tip="切换深浅主题"
                     Variant="Rise"
-                    Width="28"
                     x:Name="ThemeButton" />
             </arc:TitleBar.RightContent>
         </arc:TitleBar>
@@ -54,13 +49,10 @@
     <!--  应用外壳：导航交给 TKCode.Arc.Blocks 的 Sidebar，页面区跟着它一起位移  -->
     <Grid ClipToBounds="True" ColumnDefinitions="Auto,*">
         <arc:Sidebar
-            Grid.Column="0"
             CollapseButtonPlacement="Header"
-            ExpandedWidth="256"
-            FontSize="13.5"
+            Grid.Column="0"
             HorizontalAlignment="Left"
             SelectedKey="{Binding SidebarSelectedKey, Mode=TwoWay}"
-            ZIndex="10"
             x:Name="Nav">
             <arc:Sidebar.Header>
                 <StackPanel
@@ -68,7 +60,7 @@
                     Orientation="Horizontal"
                     Spacing="11">
                     <Border
-                        Background="{DynamicResource LunaCard}"
+                        Background="{arc:ArcDesignTokenResource Surface}"
                         ClipToBounds="True"
                         CornerRadius="10"
                         Height="34"
@@ -83,11 +75,11 @@
                         <TextBlock
                             FontSize="16"
                             FontWeight="Bold"
-                            Foreground="{DynamicResource LunaText}"
+                            Foreground="{arc:ArcDesignTokenResource Foreground}"
                             Text="LunaTV" />
                         <TextBlock
                             FontSize="10.5"
-                            Foreground="{DynamicResource LunaTextMuted}"
+                            Foreground="{arc:ArcDesignTokenResource TextMuted}"
                             Text="AI 观影助理" />
                     </StackPanel>
                 </StackPanel>
@@ -130,17 +122,17 @@
                     <StackPanel Classes="rail-fade" Spacing="3">
                         <TextBlock
                             FontSize="10.5"
-                            Foreground="{DynamicResource LunaTextMuted}"
+                            Foreground="{arc:ArcDesignTokenResource TextMuted}"
                             Text="{Binding SourceCaption}"
                             TextTrimming="CharacterEllipsis" />
                         <TextBlock
                             FontSize="10.5"
-                            Foreground="{DynamicResource LunaTextMuted}"
+                            Foreground="{arc:ArcDesignTokenResource TextMuted}"
                             Text="{Binding PlayerCaption}"
                             TextTrimming="CharacterEllipsis" />
                         <TextBlock
                             FontSize="10.5"
-                            Foreground="{DynamicResource LunaTextMuted}"
+                            Foreground="{arc:ArcDesignTokenResource TextMuted}"
                             Text="{Binding AiStateText}"
                             TextTrimming="CharacterEllipsis" />
                     </StackPanel>
@@ -148,7 +140,7 @@
                     <TextBlock
                         Classes="rail-fade"
                         FontSize="10"
-                        Foreground="{DynamicResource LunaTextMuted}"
+                        Foreground="{arc:ArcDesignTokenResource TextMuted}"
                         Text="{x:Static vm:MainViewModel.VersionText}"
                         TextTrimming="CharacterEllipsis" />
                 </StackPanel>
@@ -157,8 +149,8 @@
 
         <!--  内容区：页面在主窗口内切换；侧栏折叠时列宽自动收窄，内容区跟着左移  -->
         <Grid
+            Background="{arc:ArcDesignTokenResource Background}"
             Grid.Column="1"
-            Background="{DynamicResource LunaBg}"
             Name="ContentHost">
             <views:DiscoverView IsVisible="{Binding IsDiscoverPage}" />
             <views:MovieDetailView IsVisible="{Binding IsDetailPage}" />

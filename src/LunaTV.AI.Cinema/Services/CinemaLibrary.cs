@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using LunaTV.AI.Cinema.Cms;
 using LunaTV.AI.Cinema.Models;
 using LunaTV.AI.Cinema.Search;
 
@@ -29,6 +31,16 @@ public interface ICinemaLibrary
 
     Task RemoveSourceAsync(string key);
 
+    /// <summary>探活单个源：拉一页最新列表，记录耗时与健康度。</summary>
+    Task<SourceProbeResult> ProbeAsync(string key, CancellationToken ct = default);
+
+    /// <summary>批量探活；<paramref name="keys"/> 为空表示全部启用的源。</summary>
+    Task<IReadOnlyList<SourceProbeResult>> ProbeAllAsync(
+        IEnumerable<string>? keys = null, CancellationToken ct = default);
+
+    /// <summary>清掉某个源的失败计数与临时停用。</summary>
+    Task ResetSourceHealthAsync(string key);
+
     Task<CinemaSearchResult> SearchAsync(
         string keyword,
         CinemaSearchOptions options,
@@ -50,7 +62,9 @@ public sealed class CinemaLibrary : ICinemaLibrary
     private readonly CinemaDetailService _detail;
     private readonly CinemaCatalog _catalog;
     private readonly CinemaSourceStore _store;
+    private readonly CmsClient _client;
 
+    private readonly SemaphoreSlim _saveGate = new(1, 1);
     private List<CinemaSource> _sources = [];
     private bool _loaded;
     private int _selectionVersion;
@@ -60,12 +74,14 @@ public sealed class CinemaLibrary : ICinemaLibrary
         CinemaSearchService search,
         CinemaDetailService detail,
         CinemaCatalog catalog,
-        CinemaSourceStore store)
+        CinemaSourceStore store,
+        CmsClient client)
     {
         _search = search;
         _detail = detail;
         _catalog = catalog;
         _store = store;
+        _client = client;
     }
 
     public IReadOnlyList<CinemaSource> Sources => _sources;
@@ -131,13 +147,13 @@ public sealed class CinemaLibrary : ICinemaLibrary
         var incoming = await _catalog.FetchSubscriptionAsync(url, includeAdult: true, ct).ConfigureAwait(false);
         var before = _sources.Count(s => !s.IsCustom);
 
-        // 首次（含旧版本升级上来）把「全部源都在、只开前四个」这条规则落一次，
-        // 之后一律以用户拨动的开关为准，不再自动改。
+        // 首次（含旧版本升级上来）把「全部源都在、只开前四个非成人源」这条规则落一次；
+        // 之后新出现的源默认关闭，避免订阅里新增一堆源后搜索范围悄悄变大。
         var firstRun = _selectionVersion < 1;
         var known = firstRun
             ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             : _sources.Select(s => s.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        ApplyDefaultSelection(incoming, known);
+        ApplyDefaultSelection(incoming, known, firstRun);
         _selectionVersion = 1;
 
         _sources = [.. CinemaCatalog.Merge(_sources, incoming, takeEnabled: firstRun)];
@@ -154,21 +170,26 @@ public sealed class CinemaLibrary : ICinemaLibrary
         if (source is null || source.Enabled == enabled) return;
 
         source.Enabled = enabled;
+
+        // 手动打开一个源就等于「我要再试一次」：清掉阶梯停用与失败计数。
+        if (enabled) source.ResetHealth();
+
         await SaveAsync().ConfigureAwait(false);
     }
 
     /// <summary>
     /// 首次导入的默认勾选：按清单顺序取前四个非成人源开启，其余（含全部成人源）默认关闭。
-    /// 已经在本地存在的源保持用户自己的开关状态，不在这里改动。
+    /// 之后订阅里新增的源默认关闭，用户自己拨开即可。
     /// </summary>
-    private static void ApplyDefaultSelection(IReadOnlyList<CinemaSource> incoming, HashSet<string> known)
+    private static void ApplyDefaultSelection(
+        IReadOnlyList<CinemaSource> incoming, HashSet<string> known, bool firstRun)
     {
         var picked = 0;
         foreach (var source in incoming)
         {
             if (known.Contains(source.Key)) continue;
 
-            var use = !source.IsAdult && picked < 4;
+            var use = firstRun && !source.IsAdult && picked < 4;
             if (use) picked++;
             source.Enabled = use;
         }
@@ -187,7 +208,8 @@ public sealed class CinemaLibrary : ICinemaLibrary
             Name = string.IsNullOrWhiteSpace(name) ? key : name.Trim(),
             ApiUrl = apiUrl.Trim(),
             IsAdult = isAdult,
-            IsCustom = true
+            IsCustom = true,
+            Enabled = true
         });
 
         await SaveAsync().ConfigureAwait(false);
@@ -200,12 +222,98 @@ public sealed class CinemaLibrary : ICinemaLibrary
         if (removed > 0) await SaveAsync().ConfigureAwait(false);
     }
 
-    public Task<CinemaSearchResult> SearchAsync(
+    public async Task<SourceProbeResult> ProbeAsync(string key, CancellationToken ct = default)
+    {
+        await EnsureLoadedAsync(ct).ConfigureAwait(false);
+
+        var source = Find(key) ?? throw new InvalidOperationException($"源已移除：{key}");
+        var started = Stopwatch.GetTimestamp();
+
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(TimeSpan.FromSeconds(8));
+
+            var (items, _) = await _client
+                .SearchAsync(source, string.Empty, 1, timeout.Token)
+                .ConfigureAwait(false);
+
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            source.RecordSuccess(elapsed);
+            await SaveAsync().ConfigureAwait(false);
+            return new SourceProbeResult(source.Key, source.Name, true, items.Count, elapsed, null);
+        }
+        catch (Exception ex)
+        {
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            var reason = Describe(ex, ct);
+            source.RecordFailure(reason);
+            await SaveAsync().ConfigureAwait(false);
+            return new SourceProbeResult(source.Key, source.Name, false, 0, elapsed, reason);
+        }
+    }
+
+    public async Task<IReadOnlyList<SourceProbeResult>> ProbeAllAsync(
+        IEnumerable<string>? keys = null, CancellationToken ct = default)
+    {
+        await EnsureLoadedAsync(ct).ConfigureAwait(false);
+
+        var wanted = keys?.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var targets = _sources
+            .Where(s => s.Enabled && (wanted is null || wanted.Contains(s.Key)))
+            .ToList();
+
+        var gate = new SemaphoreSlim(4);
+        var tasks = targets.Select(async source =>
+        {
+            await gate.WaitAsync(ct).ConfigureAwait(false);
+            try { return await ProbeAsync(source.Key, ct).ConfigureAwait(false); }
+            finally { gate.Release(); }
+        });
+
+        return await Task.WhenAll(tasks).ConfigureAwait(false);
+    }
+
+    public async Task ResetSourceHealthAsync(string key)
+    {
+        var source = Find(key);
+        if (source is null) return;
+
+        source.ResetHealth();
+        await SaveAsync().ConfigureAwait(false);
+    }
+
+    public async Task<CinemaSearchResult> SearchAsync(
         string keyword,
         CinemaSearchOptions options,
         CancellationToken ct = default,
-        Func<IReadOnlyList<CinemaItem>, Task>? onPartial = null) =>
-        _search.SearchAsync(_sources, keyword, options, ct, onPartial);
+        Func<IReadOnlyList<CinemaItem>, Task>? onPartial = null)
+    {
+        var result = await _search.SearchAsync(
+            _sources,
+            keyword,
+            options,
+            ct,
+            onPartial,
+            (sourceKey, ok, elapsed) =>
+            {
+                var source = Find(sourceKey);
+                if (source is null) return;
+
+                if (ok) source.RecordSuccess(elapsed ?? TimeSpan.Zero);
+                else source.RecordFailure("搜索失败");
+            }).ConfigureAwait(false);
+
+        // 把失败原因补回健康记录，界面上可以直接显示「超时 / 403 / 不是 JSON」。
+        foreach (var failure in result.Failures)
+        {
+            var source = Find(failure.SourceKey);
+            if (source is not null) source.LastError = failure.Reason;
+        }
+
+        await SaveAsync().ConfigureAwait(false);
+        return result;
+    }
 
     public Task<CinemaDetail> ResolveAsync(CinemaItem item, bool allowAdult, CancellationToken ct = default) =>
         ResolveAsync(item.SourceKey, item.VodId, allowAdult, ct);
@@ -222,9 +330,26 @@ public sealed class CinemaLibrary : ICinemaLibrary
     public CinemaSource? Find(string key) =>
         _sources.FirstOrDefault(s => s.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
-    private Task SaveAsync()
+    private async Task SaveAsync()
     {
-        _store.Save(new CinemaSourceStore.Snapshot(SourcesUpdatedAt, _subscriptionUrl, _sources, _selectionVersion));
-        return Task.CompletedTask;
+        await _saveGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            _store.Save(new CinemaSourceStore.Snapshot(
+                SourcesUpdatedAt, _subscriptionUrl, _sources, _selectionVersion));
+        }
+        finally
+        {
+            _saveGate.Release();
+        }
     }
+
+    private static string Describe(Exception ex, CancellationToken ct) => ex switch
+    {
+        OperationCanceledException when !ct.IsCancellationRequested => "源响应超时",
+        OperationCanceledException => "已取消",
+        HttpRequestException e => $"网络错误：{e.Message}",
+        InvalidOperationException e => e.Message,
+        _ => ex.Message
+    };
 }

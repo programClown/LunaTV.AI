@@ -108,8 +108,8 @@
                     <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="vm:DownloadRow">
                             <Border
-                                Background="{DynamicResource LunaCard}"
-                                BorderBrush="{DynamicResource LunaBorder}"
+                                Background="{arc:ArcDesignTokenResource Surface}"
+                                BorderBrush="{arc:ArcDesignTokenResource Border}"
                                 BorderThickness="1"
                                 CornerRadius="12"
                                 Padding="12,10">
@@ -118,7 +118,7 @@
                                         <TextBlock
                                             FontSize="13"
                                             FontWeight="SemiBold"
-                                            Foreground="{DynamicResource LunaText}"
+                                            Foreground="{arc:ArcDesignTokenResource Foreground}"
                                             Text="{Binding Title}"
                                             TextTrimming="CharacterEllipsis"
                                             VerticalAlignment="Center" />
@@ -169,12 +169,12 @@
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                                         <TextBlock
                                             FontSize="10.5"
-                                            Foreground="{DynamicResource LunaTextDim}"
+                                            Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                                             Text="{Binding DetailText}"
                                             TextTrimming="CharacterEllipsis" />
                                         <TextBlock
                                             FontSize="10"
-                                            Foreground="{DynamicResource LunaTextMuted}"
+                                            Foreground="{arc:ArcDesignTokenResource TextMuted}"
                                             Grid.Column="1"
                                             MaxWidth="360"
                                             Text="{Binding Caption}"
@@ -200,8 +200,8 @@
 
         <!--  底栏  -->
         <Border
-            Background="{DynamicResource LunaTint}"
-            BorderBrush="{DynamicResource LunaBorderSoft}"
+            Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+            BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
             BorderThickness="0,1,0,0"
             Grid.Row="3"
             Margin="0,12,0,0"
@@ -209,12 +209,12 @@
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
                     FontSize="10.5"
-                    Foreground="{DynamicResource LunaTextMuted}"
+                    Foreground="{arc:ArcDesignTokenResource TextMuted}"
                     Text="{Binding Summary}"
                     VerticalAlignment="Center" />
                 <TextBlock
                     FontSize="10.5"
-                    Foreground="{DynamicResource LunaAccent}"
+                    Foreground="{arc:ArcDesignTokenResource Accent}"
                     Grid.Column="1"
                     Text="{Binding Status}"
                     TextTrimming="CharacterEllipsis"

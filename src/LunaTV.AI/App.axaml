@@ -6,13 +6,4 @@
     <Application.Styles>
         <StyleInclude Source="avares://LunaTV.AI/Styles/LunaStyles.axaml" />
     </Application.Styles>
-
-    <Application.Resources>
-        <!--  只保留项目自己的语义色：控件外观一律交给 TKCode.Arc，深浅主题靠 LunaPalette 覆盖 Arc 令牌  -->
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceInclude Source="avares://LunaTV.AI/Styles/LunaTheme.axaml" />
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </Application.Resources>
 </Application>

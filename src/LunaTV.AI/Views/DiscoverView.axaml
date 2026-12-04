@@ -22,77 +22,82 @@
             Grid.Row="0"
             HorizontalAlignment="Center"
             Margin="30,14,30,0"
-            MaxWidth="760"
+            MaxWidth="860"
             Spacing="8">
 
             <TextBlock
                 FontSize="20"
                 FontWeight="Bold"
-                Foreground="{DynamicResource LunaText}"
+                Foreground="{arc:ArcDesignTokenResource Foreground}"
                 HorizontalAlignment="Center"
                 Text="今晚，想看点什么？" />
 
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                <Panel>
-                    <arc:Input
-                        IsVisible="{Binding !IsListening}"
-                        KeyDown="OnSearchKeyDown"
-                        Placeholder="找一部诺兰的科幻片，或直接输入片名…"
-                        Size="Medium"
-                        Text="{Binding SearchQuery, Mode=TwoWay}">
-                        <arc:Input.Prefix>
-                            <arc:ArcGlyph
-                                Data="{x:Static arc:ArcIcons.Sparkles}"
-                                Foreground="{DynamicResource LunaAccent}"
-                                Size="14"
-                                StrokeThickness="1.5" />
-                        </arc:Input.Prefix>
+            <Panel>
+                <arc:Input
+                    IsVisible="{Binding !IsListening}"
+                    KeyDown="OnSearchKeyDown"
+                    Placeholder="找一部诺兰的科幻片，或直接输入片名…"
+                    Size="Medium"
+                    Text="{Binding SearchQuery, Mode=TwoWay}">
+                    <arc:Input.Prefix>
+                        <arc:ArcGlyph
+                            Data="{x:Static arc:ArcIcons.Sparkles}"
+                            Foreground="{arc:ArcDesignTokenResource Accent}"
+                            Size="14"
+                            StrokeThickness="1.5" />
+                    </arc:Input.Prefix>
+                </arc:Input>
 
-                        <!--  检索范围二选一（标准 / 扩展）：刻意做小、同色，混在输入框右端不引人注意  -->
-                        <arc:Input.Suffix>
-                            <arc:Button
-                                Command="{Binding SetSearchScopeCommand}"
-                                CommandParameter="{Binding AdultScopeToggle}"
-                                Content="{Binding AdultModeLabel}"
-                                FontSize="10"
-                                Foreground="{DynamicResource LunaTextMuted}"
-                                Height="20"
-                                MinHeight="0"
-                                Padding="6,0"
-                                ToolTip.Tip="检索范围"
-                                Variant="Ghost" />
-                        </arc:Input.Suffix>
-                    </arc:Input>
+                <!--  语音输入进行中：输入框换成波动条 + 提示，30 秒没声音自动退出  -->
+                <Border
+                    Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                    BorderBrush="{arc:ArcDesignTokenResource Border}"
+                    BorderThickness="1"
+                    CornerRadius="{arc:ArcDesignTokenResource RadiusControl}"
+                    Height="34"
+                    IsVisible="{Binding IsListening}"
+                    Padding="12,0">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <controls:VoiceWave
+                            Fill="{arc:ArcDesignTokenResource Accent}"
+                            Height="14"
+                            IsActive="{Binding IsListening}"
+                            VerticalAlignment="Center"
+                            Width="46" />
+                        <TextBlock
+                            FontSize="11.5"
+                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                            Grid.Column="1"
+                            Text="请说话，我在听…"
+                            VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </Panel>
 
-                    <!--  语音输入进行中：输入框换成波动条 + 提示，30 秒没声音自动退出  -->
-                    <Border
-                        Background="{DynamicResource LunaTint}"
-                        BorderBrush="{DynamicResource LunaBorder}"
-                        BorderThickness="1"
-                        CornerRadius="10"
-                        Height="34"
-                        IsVisible="{Binding IsListening}"
-                        Padding="12,0">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                            <controls:VoiceWave
-                                Fill="{DynamicResource LunaAccent}"
-                                Height="14"
-                                IsActive="{Binding IsListening}"
-                                VerticalAlignment="Center"
-                                Width="46" />
-                            <TextBlock
-                                FontSize="11.5"
-                                Foreground="{DynamicResource LunaText}"
-                                Grid.Column="1"
-                                Text="请说话，我在听…"
-                                VerticalAlignment="Center" />
-                        </Grid>
-                    </Border>
-                </Panel>
+            <!--
+                第二行：检索范围 + 范围说明 + 语音 + 搜索。
+                常规 / 成人互斥；切换时会清掉上一轮结果与历史，避免两个池子的条目混在一起。
+            -->
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                <arc:SegmentedControl
+                    Grid.Column="0"
+                    SelectedValue="{Binding SearchScope, Mode=TwoWay}"
+                    ToolTip.Tip="{Binding ScopeHint}"
+                    VerticalAlignment="Center">
+                    <arc:SegmentedOption Label="常规" Value="normal" />
+                    <arc:SegmentedOption Label="成人" Value="adult" />
+                </arc:SegmentedControl>
+
+                <TextBlock
+                    Classes="hint"
+                    Grid.Column="1"
+                    Text="{Binding ScopeHint}"
+                    TextTrimming="CharacterEllipsis"
+                    VerticalAlignment="Center" />
 
                 <arc:Button
                     Click="OnVoiceClick"
-                    Grid.Column="1"
+                    Grid.Column="2"
                     Height="{arc:ArcDesignTokenResource ControlSizeMD}"
                     IsVisible="{Binding !IsListening}"
                     Padding="0"
@@ -102,18 +107,16 @@
                     Width="{arc:ArcDesignTokenResource ControlSizeMD}">
                     <arc:ArcGlyph
                         Data="{x:Static arc:ArcIcons.Mic}"
-                        Foreground="{DynamicResource LunaTextMuted}"
+                        Foreground="{arc:ArcDesignTokenResource TextMuted}"
                         Size="15"
                         StrokeThickness="1.6" />
                 </arc:Button>
-
-                <!--  搜索范围不做单独可见开关：藏在输入框右端的小字按钮里  -->
 
                 <arc:Button
                     Classes="accent"
                     Command="{Binding SearchCommand}"
                     Content="让 Luna 找"
-                    Grid.Column="2"
+                    Grid.Column="3"
                     IsEnabled="{Binding !IsBusy}"
                     IsLoading="{Binding IsBusy}"
                     Size="Medium" />
@@ -124,6 +127,37 @@
                 HorizontalAlignment="Center"
                 Text="{Binding VoiceHint}"
                 TextTrimming="CharacterEllipsis" />
+
+            <StackPanel
+                HorizontalAlignment="Center"
+                IsVisible="{Binding HasRecentSearches}"
+                Orientation="Horizontal"
+                Spacing="6">
+                <TextBlock
+                    Classes="hint"
+                    Text="最近"
+                    VerticalAlignment="Center" />
+                <ItemsRepeater ItemsSource="{Binding RecentSearches}">
+                    <ItemsRepeater.Layout>
+                        <layout:StackLayout Orientation="Horizontal" Spacing="6" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <arc:Button
+                                Click="OnRecentSearchClick"
+                                Content="{Binding}"
+                                Size="Small"
+                                Tag="{Binding}"
+                                Variant="Ghost" />
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+                <arc:Button
+                    Command="{Binding ClearRecentSearchesCommand}"
+                    Content="清空"
+                    Size="Small"
+                    Variant="Text" />
+            </StackPanel>
 
             <ItemsRepeater HorizontalAlignment="Center" ItemsSource="{Binding Suggestions}">
                 <ItemsRepeater.Layout>
@@ -153,11 +187,11 @@
                     <TextBlock
                         FontSize="11.5"
                         FontWeight="SemiBold"
-                        Foreground="{DynamicResource LunaTextDim}"
+                        Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                         Text="{Binding ResultCaption}" />
                     <TextBlock
                         FontSize="10.5"
-                        Foreground="{DynamicResource LunaTextMuted}"
+                        Foreground="{arc:ArcDesignTokenResource TextMuted}"
                         Grid.Column="1"
                         Text="{Binding TotalMovies, StringFormat='共 {0} 部'}" />
 
@@ -208,6 +242,14 @@
                                             Size="Small"
                                             VerticalAlignment="Top" />
                                         <arc:Badge
+                                            Content="🔞 成人"
+                                            HorizontalAlignment="Right"
+                                            IsVisible="{Binding IsAdult}"
+                                            Margin="7"
+                                            Size="Small"
+                                            Tone="Danger"
+                                            VerticalAlignment="Top" />
+                                        <arc:Badge
                                             Content="{Binding Rating, StringFormat='★ {0:F1}'}"
                                             HorizontalAlignment="Right"
                                             Margin="7"
@@ -231,7 +273,7 @@
                                     <TextBlock
                                         FontSize="11.5"
                                         Foreground="{arc:ArcDesignTokenResource TextMuted}"
-                                        Text="{Binding Source}"
+                                        Text="{Binding SourceSummary}"
                                         TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </arc:Card>
@@ -258,8 +300,8 @@
 
         <!--  ===== 底栏 =====  -->
         <Border
-            Background="{DynamicResource LunaTint}"
-            BorderBrush="{DynamicResource LunaBorderSoft}"
+            Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+            BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
             BorderThickness="0,1,0,0"
             Grid.Row="2"
             Padding="18,7">
@@ -271,7 +313,7 @@
                     VerticalAlignment="Center" />
                 <TextBlock
                     FontSize="11.5"
-                    Foreground="{DynamicResource LunaTextDim}"
+                    Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                     Grid.Column="1"
                     Text="{Binding AiMessage}"
                     TextTrimming="CharacterEllipsis"
@@ -285,7 +327,7 @@
                     VerticalAlignment="Center" />
                 <TextBlock
                     FontSize="10.5"
-                    Foreground="{DynamicResource LunaTextMuted}"
+                    Foreground="{arc:ArcDesignTokenResource TextMuted}"
                     Grid.Column="2"
                     IsVisible="{Binding !IsBusy}"
                     Text="{Binding CurrentHint}"

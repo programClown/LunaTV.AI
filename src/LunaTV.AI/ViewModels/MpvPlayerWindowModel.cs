@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -30,6 +32,11 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
     private bool _disposed;
     private string? _pendingUrl;
     private double _pendingStart;
+
+    // 剧集队列：当前集播完后可自动切下一集
+    private PlaybackQueue? _queue;
+    private int _queueIndex;
+    private bool _autoNext = true;
 
     // mpv 事件线程写入、UI 线程读取的缓存
     private double _cachedPosition;
@@ -88,6 +95,9 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
     private int _loadAttempts;
     private MpvContext? _loadingContext;
 
+    // 网络片源（尤其 HLS）首次打开可能好几秒，但不能无限等：超时后给出可重试的提示。
+    private static readonly TimeSpan LoadTimeout = TimeSpan.FromSeconds(45);
+
     private void ScheduleLoad()
     {
         if (_pendingUrl is null) return;
@@ -117,11 +127,27 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
             // 网络源（尤其 HLS 要先拉 AES key）首次打开可能好几秒，
             // 中途再补一发 loadfile 会把正在进行的握手打断（表现为 tls: Unknown error）。
             // 只有上下文被 MpvView 重建了，才需要重来。
-            if (ReferenceEquals(_loadingContext, Mpv)) return;
+            if (Mpv is { } ctx && ReferenceEquals(_loadingContext, ctx))
+            {
+                if (DateTime.Now - _loadStartedAt <= LoadTimeout) return;
+
+                // 卡死的片源（域名不通 / 握手挂住）不能一直转圈：超时后停掉这一路，
+                // 让用户重试或换源；mpv 之后再补发的 FileLoaded 也不会再抢状态。
+                _loadTimer.Stop();
+                _loading = false;
+                _loadingContext = null;
+                IsBuffering = false;
+                ErrorMessage = "片源加载超时，请重试或换一个片源";
+                try { ctx.Stop().Invoke(); } catch { }
+                return;
+            }
             _loading = false;
         }
 
-        if (Mpv is null || !IsAlive(Mpv)) return;
+        if (Mpv is null || !IsAlive(Mpv))
+        {
+            return;
+        }
 
         _loadAttempts++;
         _loadStartedAt = DateTime.Now;
@@ -141,7 +167,10 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
     [ObservableProperty]
     private MpvContext? _mpv;
 
-    partial void OnMpvChanged(MpvContext? value) => Attach(value);
+    partial void OnMpvChanged(MpvContext? value)
+    {
+        Attach(value);
+    }
 
     // ---------------- 可观察播放状态 ----------------
 
@@ -149,6 +178,7 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
     [ObservableProperty] private string _title = "未命名影片";
     [ObservableProperty] private string _sourceLabel = string.Empty;
     [ObservableProperty] private string _mediaUrl = string.Empty;
+    [ObservableProperty] private string _episodeLabel = string.Empty;
     [ObservableProperty] private double _positionSeconds;
     [ObservableProperty] private double _durationSeconds;
     [ObservableProperty] private double _volume = 100;
@@ -161,9 +191,13 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
     partial void OnPositionSecondsChanged(double value) => RaiseProgressDependent();
     partial void OnDurationSecondsChanged(double value) => RaiseProgressDependent();
     partial void OnIsPausedChanged(bool value) => RaiseStateDependent();
-    partial void OnSpeedChanged(double value) => OnPropertyChanged(nameof(SpeedText));
+    partial void OnSpeedChanged(double value)
+    {
+        OnPropertyChanged(nameof(SpeedText));
+    }
     partial void OnIsBufferingChanged(bool value) => RaiseStateDependent();
     partial void OnErrorMessageChanged(string value) => OnPropertyChanged(nameof(HasError));
+    partial void OnEpisodeLabelChanged(string value) => OnPropertyChanged(nameof(HasEpisodeLabel));
 
     private void RaiseProgressDependent()
     {
@@ -189,6 +223,19 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
     public bool HasDuration => DurationSeconds > 0;
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
+
+    public bool HasEpisodeLabel => !string.IsNullOrWhiteSpace(EpisodeLabel);
+
+    /// <summary>队列里是否还有下一集 / 上一集。</summary>
+    public bool HasNext => _queue is { } q && _queueIndex >= 0 && _queueIndex < q.Tracks.Count - 1;
+
+    public bool HasPrevious => _queue is { } q && _queueIndex > 0 && _queueIndex < q.Tracks.Count;
+
+    public bool HasQueue => _queue is { Tracks.Count: > 1 };
+
+    public string QueueText => _queue is { Tracks.Count: > 1 } q
+        ? $"{_queueIndex + 1} / {q.Tracks.Count}"
+        : string.Empty;
 
     public double ProgressPercent =>
         DurationSeconds > 0 ? Math.Clamp(PositionSeconds / DurationSeconds, 0, 1) * 100 : 0;
@@ -217,11 +264,19 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
 
     /// <summary>
     /// 交给播放器一个片源。Mpv 还没就绪时会先挂起，等上下文到位自动开播。
+    /// <paramref name="queue"/> 不为空时，当前集播完会自动切下一集。
     /// </summary>
     public void Play(string url, string title, string sourceLabel, string mediaId,
-        double startSeconds, IPlaybackSink? sink)
+        double startSeconds, IPlaybackSink? sink,
+        PlaybackQueue? queue = null, bool autoNext = true)
     {
-        MediaUrl = url?.Trim() ?? string.Empty;
+        _queue = queue;
+        _queueIndex = queue?.Index ?? 0;
+        _autoNext = autoNext;
+
+        var track = queue?.Current;
+        MediaUrl = (track?.Url ?? url)?.Trim() ?? string.Empty;
+        EpisodeLabel = track?.Title ?? string.Empty;
         Title = string.IsNullOrWhiteSpace(title) ? "未命名影片" : title;
         SourceLabel = sourceLabel ?? string.Empty;
         MediaId = mediaId ?? string.Empty;
@@ -230,12 +285,16 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
         _pendingStart = Math.Max(0, startSeconds);
         _loaded = false;
         _loading = false;
+        _loadingContext = null;
+        _loadAttempts = 0;
         ErrorMessage = string.Empty;
         IsBuffering = true;
         IsPaused = true;
         PositionSeconds = _pendingStart;
         _cachedPosition = _pendingStart;
+        _cachedDuration = 0;
         DurationSeconds = 0;
+        RaiseQueueDependent();
 
         if (MediaUrl.Length == 0)
         {
@@ -244,16 +303,65 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
             return;
         }
 
+        // 换片/换集直接 loadfile 覆盖上一路，不先 Stop：
+        // Stop 会触发 EndFile，和新的加载流程抢状态（还可能误触自动连播）。
         ScheduleLoad();
     }
 
-    private async Task LoadAsync()    {
-        if (Mpv is null) return; // 等 OnMpvChanged 再触发
+    /// <summary>切到队列里的某一集。</summary>
+    private void LoadTrack(int index, double startSeconds)
+    {
+        if (_queue is null || index < 0 || index >= _queue.Tracks.Count) return;
+
+        _queueIndex = index;
+        var track = _queue.Tracks[index];
+        MediaUrl = track.Url;
+        EpisodeLabel = track.Title;
+        _pendingUrl = track.Url;
+        _pendingStart = Math.Max(0, startSeconds);
+        _loaded = false;
+        _loading = false;
+        _loadingContext = null;
+        _loadAttempts = 0;
+        ErrorMessage = string.Empty;
+        IsBuffering = true;
+        IsPaused = true;
+        PositionSeconds = _pendingStart;
+        _cachedPosition = _pendingStart;
+        _cachedDuration = 0;
+        DurationSeconds = 0;
+        RaiseQueueDependent();
+        ScheduleLoad();
+    }
+
+    [RelayCommand]
+    private void PlayNext()
+    {
+        if (HasNext) LoadTrack(_queueIndex + 1, 0);
+    }
+
+    [RelayCommand]
+    private void PlayPrevious()
+    {
+        if (HasPrevious) LoadTrack(_queueIndex - 1, 0);
+    }
+
+    private void RaiseQueueDependent()
+    {
+        OnPropertyChanged(nameof(HasNext));
+        OnPropertyChanged(nameof(HasPrevious));
+        OnPropertyChanged(nameof(HasQueue));
+        OnPropertyChanged(nameof(QueueText));
+    }
+
+    private async Task LoadAsync()
+    {
+        if (Mpv is null) return;
         if (_pendingUrl is null) return;
         if (_loaded) return;
 
         var url = _pendingUrl;
-        if (Mpv is null || !IsAlive(Mpv)) return; // 上下文已被重建，等看门狗下次重试
+        if (!IsAlive(Mpv)) return;
         _loading = true;
         _loadingContext = Mpv;
         try
@@ -359,6 +467,8 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
         {
             _loaded = true;
             _loading = false;
+            _loadingContext = null;
+            _loadAttempts = 0;
             IsBuffering = false;
             ErrorMessage = string.Empty;
 
@@ -381,7 +491,9 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
 
     private void OnEnded(MpvEndFileEventArgs e)
     {
-        var ended = e.Reason is MpvEndFileReason.EndOfFile or MpvEndFileReason.Error;
+        var endOfFile = e.Reason == MpvEndFileReason.EndOfFile;
+        var failed = e.Reason == MpvEndFileReason.Error;
+
         Dispatcher.UIThread.Post(() =>
         {
             _loaded = false;
@@ -389,11 +501,24 @@ public partial class MpvPlayerWindowModel : ObservableObject, IDisposable
             _loadingContext = null;
             IsPaused = true;
             IsBuffering = false;
-            if (e.Reason == MpvEndFileReason.Error)
+            if (failed)
                 ErrorMessage = "播放中断：片源不可用或被拒绝";
 
-            var snapshot = Emit(completed: ended);
-            if (ended) Completed?.Invoke(this, snapshot);
+            var snapshot = Emit(completed: endOfFile);
+
+            if (endOfFile)
+            {
+                Completed?.Invoke(this, snapshot);
+
+                // 自动连播：只有正常播完才切，错误结束停在当前集让用户重试。
+                if (_autoNext && HasNext)
+                {
+                    LoadTrack(_queueIndex + 1, 0);
+                    return;
+                }
+            }
+
+            RaiseQueueDependent();
         });
     }
 

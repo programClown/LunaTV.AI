@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml;
+using LunaTV.AI.Models;
 using LunaTV.AI.ViewModels;
 
 namespace LunaTV.AI.Views;
@@ -22,6 +23,16 @@ public partial class MovieDetailView : UserControl
         {
             e.Handled = true;
             vm.SelectedEpisode = episode;
+        }
+    }
+
+    /// <summary>点同名源：切换线路并保留当前集数位置。</summary>
+    private void OnSourceSelected(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is Control { Tag: MovieSourceOption option } && DataContext is MainViewModel vm)
+        {
+            e.Handled = true;
+            vm.SelectedSourceOption = option;
         }
     }
 }

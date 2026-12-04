@@ -3,39 +3,42 @@
     xmlns:arc="https://github.com/AIDotNet/TKCode.Arc"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!--  只保留"面"与排版：按钮、输入、开关、进度、分页全部使用 TKCode.Arc 控件  -->
+    <!--
+        只保留「面」与排版。颜色全部来自 ArcDesign 令牌：
+        深色 / 浅色由 LunaPalette 写进同一套令牌，页面里不出现任何私有色值。
+    -->
     <Style Selector="Border.luna-card">
-        <Setter Property="Background" Value="{DynamicResource LunaCard}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusPanel}" />
     </Style>
 
     <Style Selector="Border.luna-panel">
-        <Setter Property="Background" Value="{DynamicResource LunaTint}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorderSoft}" />
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceMuted}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusControl}" />
     </Style>
 
-    <!--  提示气泡：Arc 自带底色在深色下偏暗、文字对比不足，这里统一换成 Luna 卡片配色  -->
+    <!--  提示气泡：Arc 默认气泡在深色下偏暗，这里用同一套令牌抬高对比度。  -->
     <Style Selector="ToolTip">
-        <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
-        <Setter Property="Foreground" Value="{DynamicResource LunaText}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceRaised}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusControl}" />
         <Setter Property="Padding" Value="10,7" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
         <Setter Property="MaxWidth" Value="360" />
     </Style>
     <Style Selector="ToolTip /template/ TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource LunaText}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
     </Style>
 
     <!--
       Luna 的品牌主按钮：Arc 的 Primary 是「前景色填充」的中性高对比款，
-      这里只把强调色令牌接到背景上，仍走令牌、仍用 Arc 的模板与动效。
+      这里把强调色令牌接到背景上，仍走令牌、仍用 Arc 的模板与动效。
     -->
     <Style Selector="arc|Button.accent">
         <Setter Property="Background" Value="{arc:ArcDesignTokenResource Accent}" />
@@ -43,22 +46,20 @@
         <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentForeground}" />
     </Style>
 
-    <!--  搜索范围的二选一分段：未选 Ghost、选中挂上强调色底  -->
-    <Style Selector="arc|Button.seg">
-        <Setter Property="Height" Value="28" />
-        <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Padding" Value="13,0" />
-        <Setter Property="CornerRadius" Value="14" />
-        <Setter Property="FontSize" Value="11.5" />
+    <!--
+      标题栏里的主题切换按钮：Arc 默认给了 Secondary 按钮的「面 + 1px 描边」，
+      放在标题栏里会留下一圈轮廓。这里去掉描边与常驻底色，只保留悬停/按下的反馈。
+    -->
+    <Style Selector="arc|ThemeSwitcher /template/ arc|Button#PART_Button">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LunaBorderSoft}" />
-        <Setter Property="Foreground" Value="{DynamicResource LunaTextDim}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
     </Style>
-    <Style Selector="arc|Button.seg.on">
-        <Setter Property="Background" Value="{DynamicResource LunaAccent}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource LunaAccent}" />
-        <Setter Property="Foreground" Value="#FFFFFF" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+    <Style Selector="arc|ThemeSwitcher /template/ arc|Button#PART_Button:pointerover">
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceRaised}" />
+    </Style>
+    <Style Selector="arc|ThemeSwitcher /template/ arc|Button#PART_Button:pressed">
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
     </Style>
 
     <!--  侧栏收成图标轨道时淡出的文字（Sidebar 的 rail-fade 约定）  -->
@@ -77,18 +78,36 @@
     </Style>
 
     <Style Selector="TextBlock.section">
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Foreground" Value="{DynamicResource LunaTextDim}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
     </Style>
 
     <Style Selector="TextBlock.hint">
-        <Setter Property="FontSize" Value="10.5" />
-        <Setter Property="Foreground" Value="{DynamicResource LunaTextMuted}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXS}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextMuted}" />
     </Style>
 
     <Style Selector="TextBlock.body">
-        <Setter Property="FontSize" Value="12" />
-        <Setter Property="Foreground" Value="{DynamicResource LunaText}" />
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeSM}" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+    </Style>
+
+    <Style Selector="TextBlock.title">
+        <Setter Property="FontSize" Value="{arc:ArcDesignTokenResource TypeXL}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
+    </Style>
+
+    <!--  列表里的行：统一用 Surface + Border，hover 时抬到 SurfaceRaised。  -->
+    <Style Selector="Border.row">
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource BorderSubtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{arc:ArcDesignTokenResource RadiusControl}" />
+    </Style>
+    <Style Selector="Border.row:pointerover">
+        <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceRaised}" />
+        <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
     </Style>
 </Styles>

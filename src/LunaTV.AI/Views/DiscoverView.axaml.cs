@@ -55,6 +55,12 @@ public partial class DiscoverView : UserControl
             vm.UseSuggestionCommand.Execute(text);
     }
 
+    private void OnRecentSearchClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control control && control.Tag is string text && DataContext is MainViewModel vm)
+            vm.UseRecentSearchCommand.Execute(text);
+    }
+
     /// <summary>点卡片 → 主界面切到这部片的详情页。</summary>
     private void OnMoviePressed(object? sender, PointerPressedEventArgs e)
     {

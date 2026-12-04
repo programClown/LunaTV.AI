@@ -38,6 +38,12 @@ public partial class HistoryItem : ObservableObject
     /// <summary>成人内容标记，界面按设置决定是否展示。</summary>
     [ObservableProperty] private bool _isAdult;
 
+    /// <summary>进度条用的百分比 0~100。</summary>
+    [JsonIgnore]
+    public double ProgressPercent => Math.Clamp(Progress, 0, 1) * 100;
+
+    partial void OnProgressChanged(double value) => OnPropertyChanged(nameof(ProgressPercent));
+
     [JsonIgnore]
     public string Subtitle
     {

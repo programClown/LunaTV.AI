@@ -12,259 +12,335 @@
     xmlns:vm="clr-namespace:LunaTV.AI.ViewModels"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Grid RowDefinitions="Auto,*,Auto">
-
-        <arc:PageHeader
-            Description="配置保存在本地 config.json，改完点保存即可生效。"
-            Grid.Row="0"
-            IsHeaderOnly="True"
-            Size="Small"
-            Title="设置">
-            <arc:PageHeader.PrimaryAction>
-                <arc:PageHeaderAction
+    <arc:SettingsPage Title="设置">
+        <arc:SettingsPage.Footer>
+            <StackPanel Spacing="8">
+                <TextBlock
+                    FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                    Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                    Text="{Binding SettingsStatus}"
+                    TextWrapping="Wrap" />
+                <arc:Button
                     Command="{Binding SaveSettingsCommand}"
-                    Icon="{x:Static arc:ArcIcons.Check}"
-                    Label="保存" />
-            </arc:PageHeader.PrimaryAction>
-        </arc:PageHeader>
+                    Content="保存设置"
+                    HorizontalAlignment="Stretch"
+                    Variant="Primary" />
+            </StackPanel>
+        </arc:SettingsPage.Footer>
 
-        <ScrollViewer
-            Grid.Row="1"
-            HorizontalScrollBarVisibility="Disabled"
-            VerticalScrollBarVisibility="Auto">
-            <Grid
-                ColumnDefinitions="*,*"
-                ColumnSpacing="14"
-                Margin="24,2,24,0">
+        <!--  ===== 外观  =====  -->
+        <arc:SettingsSection
+            Description="标题栏、侧栏、卡片与输入框共用同一套 ArcDesign 令牌，切换后整体一致。"
+            Header="外观"
+            Icon="{x:Static arc:ArcIcons.Palette}">
+            <StackPanel Spacing="16">
+                <arc:SegmentedControl
+                    HorizontalAlignment="Left"
+                    SelectedValue="{Binding ThemeMode, Mode=TwoWay}">
+                    <arc:SegmentedOption Label="浅色" Value="light" />
+                    <arc:SegmentedOption Label="深色" Value="dark" />
+                </arc:SegmentedControl>
+                <TextBlock
+                    FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                    Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                    Text="Luna 的紫色强调色与三档中性色写进 Arc 令牌，控件状态色由 Arc 自己按明暗计算。"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </arc:SettingsSection>
 
-                <!--  左：外观 + 片源  -->
-                <StackPanel Grid.Column="0" Spacing="12">
-                    <Border Classes="luna-card" Padding="14,12">
-                        <StackPanel Spacing="8">
-                            <TextBlock Classes="section" Text="外观" />
-                            <arc:ThemeSwitcher
-                                Appearance="{Binding ThemeAppearance}"
-                                HorizontalAlignment="Left"
-                                Text="{Binding ThemeLabel}"
-                                ThemeChangeRequested="OnThemeChangeRequested"
-                                Variant="Reveal" />
-                            <TextBlock
-                                Classes="hint"
-                                Text="标题栏、导航栏与页面共用同一套色板，切换后整体一致。"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
+        <!--  ===== 片源  =====  -->
+        <arc:SettingsSection
+            Description="订阅清单会全量导入；常规源与成人源各自独立启用，搜索时二选一，互不串池。"
+            Header="片源"
+            Icon="{x:Static arc:ArcIcons.Globe}">
+            <StackPanel Spacing="16">
+                <arc:Input
+                    Description="留空使用内置订阅地址"
+                    Label="订阅地址"
+                    Placeholder="https://example.com/sources.json"
+                    Text="{Binding Config.SourceSubscriptionUrl, Mode=TwoWay}" />
 
-                    <!--  片源  -->
-                    <Border Classes="luna-card" Padding="14,12">
-                        <StackPanel Spacing="8">
-                            <TextBlock Classes="section" Text="片源 · 网络资源站" />
-                            <arc:Input
-                                Description="留空则用内置清单"
-                                Label="订阅地址"
-                                Placeholder="源地址"
-                                Text="{Binding Config.SourceSubscriptionUrl, Mode=TwoWay}" />
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                <TextBlock
-                                    Classes="hint"
-                                    Text="全部片源都会导入；搜索时用下面的小字切换检索范围。"
-                                    TextWrapping="Wrap"
-                                    VerticalAlignment="Center" />
-                                <!--  成人搜索的入口：刻意做小、和说明文字同色，不主动引人注意  -->
-                                <arc:Button
-                                    Command="{Binding SetSearchScopeCommand}"
-                                    CommandParameter="{Binding AdultScopeToggle}"
-                                    Content="{Binding AdultModeLabel}"
-                                    FontSize="10.5"
-                                    Grid.Column="1"
-                                    Height="22"
-                                    MinHeight="0"
-                                    Padding="6,0"
-                                    ToolTip.Tip="切换检索范围"
-                                    Variant="Ghost" />
-                            </Grid>
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                <arc:Button
-                                    Command="{Binding UpdateSourcesCommand}"
-                                    Content="更新片源"
-                                    IsLoading="{Binding IsUpdatingSources}"
-                                    Size="Small" />
-                                <TextBlock
-                                    Classes="hint"
-                                    Grid.Column="1"
-                                    Text="{Binding SourceCaption}"
-                                    VerticalAlignment="Center" />
-                            </Grid>
-
-                            <Border
-                                Background="{DynamicResource LunaTint}"
-                                BorderBrush="{DynamicResource LunaBorderSoft}"
-                                BorderThickness="1"
-                                CornerRadius="8"
-                                MaxHeight="300"
-                                Padding="10,6">
-                                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                    <ItemsRepeater ItemsSource="{Binding Sources}">
-                                        <ItemsRepeater.Layout>
-                                            <layout:StackLayout Spacing="2" />
-                                        </ItemsRepeater.Layout>
-                                        <ItemsRepeater.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:SourceRow">
-                                                <Grid
-                                                    ColumnDefinitions="*,Auto"
-                                                    ColumnSpacing="8"
-                                                    Margin="0,3">
-                                                    <StackPanel Spacing="1" VerticalAlignment="Center">
-                                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                                            <TextBlock
-                                                                FontSize="11.5"
-                                                                Foreground="{DynamicResource LunaText}"
-                                                                Text="{Binding Name}"
-                                                                TextTrimming="CharacterEllipsis" />
-                                                            <arc:Badge
-                                                                Content="🔞 成人"
-                                                                IsVisible="{Binding IsAdult}"
-                                                                Size="Small"
-                                                                Tone="Danger" />
-                                                        </StackPanel>
-                                                        <TextBlock
-                                                            FontSize="10"
-                                                            Foreground="{DynamicResource LunaTextMuted}"
-                                                            Text="{Binding Host}"
-                                                            TextTrimming="CharacterEllipsis" />
-                                                    </StackPanel>
-                                                    <arc:Switch
-                                                        Grid.Column="1"
-                                                        IsChecked="{Binding Enabled, Mode=TwoWay}"
-                                                        ToolTip.Tip="{Binding StatusText}"
-                                                        VerticalAlignment="Center" />
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsRepeater.ItemTemplate>
-                                    </ItemsRepeater>
-                                </ScrollViewer>
-                            </Border>
-                            <TextBlock
-                                Classes="hint"
-                                Text="{Binding SourcesStatus}"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <arc:Button
+                        Command="{Binding UpdateSourcesCommand}"
+                        Content="更新片源"
+                        IsLoading="{Binding IsUpdatingSources}" />
+                    <arc:Button
+                        Command="{Binding TestAllSourcesCommand}"
+                        Content="测试全部"
+                        IsLoading="{Binding IsTestingSources}"
+                        Variant="Secondary" />
+                    <TextBlock
+                        FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                        Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                        Text="{Binding SourcesStatus}"
+                        TextTrimming="CharacterEllipsis"
+                        VerticalAlignment="Center" />
                 </StackPanel>
 
-                <!--  右：下载 + 行为 + AI + 数据  -->
-                <StackPanel Grid.Column="1" Spacing="12">
-                    <Border Classes="luna-card" Padding="14,12">
-                        <StackPanel Spacing="10">
-                            <TextBlock Classes="section" Text="下载" />
-                            <Grid ColumnDefinitions="164,*" ColumnSpacing="12">
-                                <arc:NumberField
-                                    Label="同时下载"
-                                    Maximum="5"
-                                    Minimum="1"
-                                    Value="{Binding Downloads.ConcurrencyValue, Mode=TwoWay}"
-                                    VerticalAlignment="Top" />
-                                <arc:Input
-                                    Grid.Column="1"
-                                    IsReadOnly="True"
-                                    Label="保存目录"
-                                    Text="{Binding Downloads.SaveDirectory, Mode=OneWay}"
-                                    VerticalAlignment="Top" />
-                            </Grid>
-                            <arc:Input
-                                Label="N_m3u8DL-RE 路径"
-                                Placeholder="src\tools\win64\N_m3u8DL-RE.exe"
-                                Text="{Binding Config.DownloadToolPath, Mode=TwoWay}" />
-                            <TextBlock
-                                Classes="hint"
-                                Text="同时下载 1~5 个任务；保存目录只影响之后加入的任务，下载工具留空时自动到 tools\win64 里找。"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Classes="luna-card" Padding="14,12">
-                        <StackPanel Spacing="8">
-                            <TextBlock Classes="section" Text="行为" />
-                            <arc:Switch
-                                Content="记录播放历史"
-                                HorizontalAlignment="Left"
-                                IsChecked="{Binding Config.SaveHistory, Mode=TwoWay}" />
-                            <arc:Switch
-                                Content="语音说「播放」就自动开播"
-                                HorizontalAlignment="Left"
-                                IsChecked="{Binding Config.AutoPlayOnAi, Mode=TwoWay}" />
-                            <TextBlock Classes="hint" Text="播放进度与历史写入 luna.db。" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Classes="luna-card" Padding="14,12">
-                        <StackPanel Spacing="8">
-                            <TextBlock Classes="section" Text="AI · OpenAI 兼容接口" />
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                                <arc:Input
-                                    Label="BaseUrl"
-                                    Placeholder="https://api.deepseek.com/v1"
-                                    Text="{Binding Config.AiBaseUrl, Mode=TwoWay}" />
-                                <arc:Input
-                                    Grid.Column="1"
-                                    Label="模型"
-                                    Placeholder="deepseek-chat"
-                                    Text="{Binding Config.AiModel, Mode=TwoWay}" />
-                            </Grid>
-                            <arc:Input
-                                Label="ApiKey"
-                                Placeholder="sk-..."
-                                Text="{Binding Config.AiApiKey, Mode=TwoWay}" />
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                <arc:Button
-                                    Command="{Binding TestAiCommand}"
-                                    Content="测试连接"
-                                    IsLoading="{Binding IsTestingAi}"
-                                    Size="Small"
-                                    Variant="Secondary" />
-                                <TextBlock
-                                    Classes="hint"
-                                    Grid.Column="1"
-                                    Text="留空则使用本地规则解析，完全离线可用。"
-                                    TextWrapping="Wrap"
-                                    VerticalAlignment="Center" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <Border Classes="luna-card" Padding="14,12">
-                        <StackPanel Spacing="8">
-                            <TextBlock Classes="section" Text="数据" />
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                <arc:Button
-                                    Command="{Binding OpenDataFolderCommand}"
-                                    Content="打开配置目录"
-                                    Size="Small"
-                                    Variant="Secondary" />
-                                <TextBlock
-                                    Classes="hint"
-                                    Grid.Column="1"
-                                    Text="{Binding SettingsStatus}"
-                                    TextWrapping="Wrap"
-                                    VerticalAlignment="Center" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
+                <StackPanel Spacing="6">
+                    <TextBlock
+                        FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                        FontWeight="Bold"
+                        Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                        Text="检索范围" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <arc:SegmentedControl SelectedValue="{Binding SearchScope, Mode=TwoWay}">
+                            <arc:SegmentedOption Label="常规资源" Value="normal" />
+                            <arc:SegmentedOption Label="成人资源" Value="adult" />
+                        </arc:SegmentedControl>
+                        <TextBlock
+                            FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                            Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                            Text="{Binding ScopeHint}"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
                 </StackPanel>
-            </Grid>
-        </ScrollViewer>
 
-        <Border
-            Background="{DynamicResource LunaTint}"
-            BorderBrush="{DynamicResource LunaBorderSoft}"
-            BorderThickness="0,1,0,0"
-            Grid.Row="2"
-            Margin="0,10,0,0"
-            Padding="20,8">
-            <TextBlock
-                Classes="hint"
-                Text="{Binding AiMessage}"
-                TextTrimming="CharacterEllipsis" />
-        </Border>
-    </Grid>
+                <Border
+                    Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+                    BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="{arc:ArcDesignTokenResource RadiusControl}"
+                    MaxHeight="380"
+                    Padding="8">
+                    <arc:ScrollArea HorizontalScrollBarVisibility="Disabled">
+                        <ItemsRepeater ItemsSource="{Binding Sources}">
+                            <ItemsRepeater.Layout>
+                                <layout:StackLayout Spacing="6" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SourceRow">
+                                    <Border
+                                        Background="{arc:ArcDesignTokenResource Surface}"
+                                        BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
+                                        BorderThickness="1"
+                                        CornerRadius="{arc:ArcDesignTokenResource RadiusControl}"
+                                        Padding="10,8">
+                                        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                                            <StackPanel Spacing="2" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock
+                                                        FontSize="{arc:ArcDesignTokenResource TypeSM}"
+                                                        Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                                        Text="{Binding Name}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <arc:Badge
+                                                        Content="🔞 成人"
+                                                        IsVisible="{Binding IsAdult}"
+                                                        Size="Small"
+                                                        Tone="Danger" />
+                                                    <arc:Badge
+                                                        Content="{Binding HealthText}"
+                                                        Size="Small"
+                                                        Tone="{Binding HealthTone}"
+                                                        ToolTip.Tip="{Binding HealthToolTip}" />
+                                                </StackPanel>
+                                                <TextBlock
+                                                    FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                                                    Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                                                    Text="{Binding Host}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+
+                                            <arc:Button
+                                                Grid.Column="1"
+                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).TestSourceCommand}"
+                                                CommandParameter="{Binding}"
+                                                Content="测试"
+                                                IsLoading="{Binding IsTesting}"
+                                                Size="Small"
+                                                Variant="Ghost" />
+                                            <arc:Button
+                                                Grid.Column="2"
+                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ResetSourceHealthCommand}"
+                                                CommandParameter="{Binding}"
+                                                Content="恢复"
+                                                IsVisible="{Binding CanReset}"
+                                                Size="Small"
+                                                Variant="Ghost" />
+                                            <arc:Button
+                                                Grid.Column="3"
+                                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).RemoveSourceCommand}"
+                                                CommandParameter="{Binding}"
+                                                Content="移除"
+                                                IsVisible="{Binding CanRemove}"
+                                                Size="Small"
+                                                Variant="Ghost" />
+                                            <arc:Switch
+                                                Grid.Column="4"
+                                                IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                                ToolTip.Tip="{Binding StatusText}"
+                                                VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
+                    </arc:ScrollArea>
+                </Border>
+
+                <StackPanel Spacing="8">
+                    <TextBlock
+                        FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                        FontWeight="Bold"
+                        Foreground="{arc:ArcDesignTokenResource TextSecondary}"
+                        Text="添加自定义源" />
+                    <Grid ColumnDefinitions="*,2*,Auto" ColumnSpacing="8">
+                        <arc:Input
+                            Label="名称"
+                            Placeholder="我的源"
+                            Text="{Binding NewSourceName, Mode=TwoWay}" />
+                        <arc:Input
+                            Grid.Column="1"
+                            Label="API 地址"
+                            Placeholder="https://example.com/api.php/provide/vod"
+                            Text="{Binding NewSourceApi, Mode=TwoWay}" />
+                        <arc:Button
+                            Grid.Column="2"
+                            Command="{Binding AddSourceCommand}"
+                            Content="添加"
+                            IsLoading="{Binding IsAddingSource}"
+                            VerticalAlignment="Bottom" />
+                    </Grid>
+                    <arc:Switch
+                        Content="这是成人源"
+                        HorizontalAlignment="Left"
+                        IsChecked="{Binding NewSourceIsAdult, Mode=TwoWay}" />
+                </StackPanel>
+            </StackPanel>
+        </arc:SettingsSection>
+
+        <!--  ===== 播放与行为  =====  -->
+        <arc:SettingsSection
+            Description="播放器的打开方式、自动连播与历史记录。"
+            Header="播放与行为"
+            Icon="{x:Static arc:ArcIcons.Play}">
+            <arc:SettingsGroup Appearance="Plain">
+                <arc:SettingsRow
+                    Description="开启后点播放不在应用内播放，直接用系统浏览器打开片源链接。"
+                    Header="用默认浏览器打开">
+                    <arc:Switch IsChecked="{Binding Config.OpenInBrowser, Mode=TwoWay}" />
+                </arc:SettingsRow>
+                <arc:SettingsRow
+                    Description="当前集播完后自动切到队列里的下一集。"
+                    Header="自动连播下一集">
+                    <arc:Switch IsChecked="{Binding Config.AutoPlayNext, Mode=TwoWay}" />
+                </arc:SettingsRow>
+                <arc:SettingsRow
+                    Description="说「播放」时，AI 搜出结果就直接播第一条。"
+                    Header="语音说「播放」就自动开播">
+                    <arc:Switch IsChecked="{Binding Config.AutoPlayOnAi, Mode=TwoWay}" />
+                </arc:SettingsRow>
+                <arc:SettingsRow
+                    Description="关闭后不写播放记录，也不回写进度。"
+                    Header="记录播放历史">
+                    <arc:Switch IsChecked="{Binding Config.SaveHistory, Mode=TwoWay}" />
+                </arc:SettingsRow>
+                <arc:SettingsRow
+                    Description="每个源最多抓几页；太大只会拖慢搜索。"
+                    Header="每源搜索页数">
+                    <arc:NumberField
+                        Maximum="10"
+                        Minimum="1"
+                        Value="{Binding Config.SearchPagesPerSource, Mode=TwoWay}"
+                        Width="140" />
+                </arc:SettingsRow>
+            </arc:SettingsGroup>
+        </arc:SettingsSection>
+
+        <!--  ===== 下载  =====  -->
+        <arc:SettingsSection
+            Description="调用 N_m3u8DL-RE + ffmpeg 拉 HLS / 直链。"
+            Header="下载"
+            Icon="{x:Static arc:ArcIcons.Download}">
+            <StackPanel Spacing="14">
+                <arc:SettingsGroup Appearance="Plain">
+                    <arc:SettingsRow
+                        Description="同时运行 1~5 个下载任务。"
+                        Header="同时下载">
+                        <arc:NumberField
+                            Maximum="5"
+                            Minimum="1"
+                            Value="{Binding Downloads.ConcurrencyValue, Mode=TwoWay}"
+                            Width="140" />
+                    </arc:SettingsRow>
+                </arc:SettingsGroup>
+                <arc:Input
+                    Description="留空使用「视频」目录下的 LunaTV 文件夹。"
+                    IsReadOnly="True"
+                    Label="保存目录"
+                    Text="{Binding Downloads.SaveDirectory, Mode=OneWay}" />
+                <arc:Input
+                    Description="留空时先找运行目录，再找仓库的 tools\win64。"
+                    Label="N_m3u8DL-RE 路径"
+                    Placeholder="src\tools\win64\N_m3u8DL-RE.exe"
+                    Text="{Binding Config.DownloadToolPath, Mode=TwoWay}" />
+            </StackPanel>
+        </arc:SettingsSection>
+
+        <!--  ===== AI  =====  -->
+        <arc:SettingsSection
+            Description="接 OpenAI 兼容接口；不填 Key 时自动退回本地规则解析。"
+            Header="AI"
+            Icon="{x:Static arc:ArcIcons.Sparkles}">
+            <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,20,*">
+                    <arc:Input
+                        Label="BaseUrl"
+                        Placeholder="https://api.deepseek.com/v1"
+                        Text="{Binding Config.AiBaseUrl, Mode=TwoWay}" />
+                    <arc:Input
+                        Grid.Column="2"
+                        Label="模型"
+                        Placeholder="deepseek-chat"
+                        Text="{Binding Config.AiModel, Mode=TwoWay}" />
+                </Grid>
+                <arc:PasswordField
+                    Label="ApiKey"
+                    Placeholder="sk-..."
+                    Text="{Binding Config.AiApiKey, Mode=TwoWay}" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <arc:Button
+                        Command="{Binding TestAiCommand}"
+                        Content="测试连接"
+                        IsLoading="{Binding IsTestingAi}"
+                        Size="Small"
+                        Variant="Secondary" />
+                    <TextBlock
+                        FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                        Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                        Text="{Binding SettingsStatus}"
+                        TextTrimming="CharacterEllipsis"
+                        VerticalAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+        </arc:SettingsSection>
+
+        <!--  ===== 数据  =====  -->
+        <arc:SettingsSection
+            Description="配置、片源清单与播放记录都保存在本地数据目录。"
+            Header="数据"
+            Icon="{x:Static arc:ArcIcons.Database}">
+            <StackPanel Spacing="14">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <arc:Button
+                        Command="{Binding OpenDataFolderCommand}"
+                        Content="打开配置目录"
+                        Size="Small"
+                        Variant="Secondary" />
+                    <arc:Button
+                        Command="{Binding ClearHistoryCommand}"
+                        Content="清空播放记录"
+                        Size="Small"
+                        Variant="Ghost" />
+                </StackPanel>
+                <TextBlock
+                    FontSize="{arc:ArcDesignTokenResource TypeXS}"
+                    Foreground="{arc:ArcDesignTokenResource TextMuted}"
+                    Text="config.json / sources.json / luna.db"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </arc:SettingsSection>
+    </arc:SettingsPage>
 </UserControl>

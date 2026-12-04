@@ -1,4 +1,9 @@
 <UserControl
+    Background="{arc:ArcDesignTokenResource Background}"
+    ClipToBounds="True"
+    d:DesignHeight="620"
+    d:DesignWidth="1000"
+    mc:Ignorable="d"
     x:Class="LunaTV.AI.Views.PlayerView"
     x:DataType="vm:MpvPlayerWindowModel"
     xmlns="https://github.com/avaloniaui"
@@ -7,62 +12,64 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:mpv="clr-namespace:HanumanInstitute.LibMpv.Avalonia;assembly=Luna.LibMpv.Avalonia"
     xmlns:vm="using:LunaTV.AI.ViewModels"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Background="#050508"
-    ClipToBounds="True"
-    d:DesignHeight="620"
-    d:DesignWidth="1000"
-    mc:Ignorable="d">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <UserControl.Styles>
-        <Style Selector="Button.icon">
+        <Style Selector="arc|Button.icon">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
             <Setter Property="Width" Value="34" />
             <Setter Property="Height" Value="32" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
         </Style>
-        <Style Selector="Button.icon:pointerover">
-            <Setter Property="Background" Value="#26FFFFFF" />
-        </Style>
-        <Style Selector="Button.close">
+        <Style Selector="arc|Button.close">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
             <Setter Property="Width" Value="34" />
             <Setter Property="Height" Value="32" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
         </Style>
-        <Style Selector="Button.close:pointerover">
-            <Setter Property="Background" Value="#E5484D" />
+        <Style Selector="arc|Button.close:pointerover">
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Danger}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource AccentForeground}" />
         </Style>
-        <Style Selector="Button.plain">
+        <Style Selector="arc|Button.plain">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Padding" Value="8,0" />
             <Setter Property="Height" Value="32" />
+            <Setter Property="MinHeight" Value="0" />
             <Setter Property="MinWidth" Value="44" />
             <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource TextSecondary}" />
         </Style>
-        <Style Selector="Button.plain:pointerover">
-            <Setter Property="Background" Value="#22FFFFFF" />
+        <!--  倍速：无边框的紧凑下拉，和播放器底栏同一套深色渐变  -->
+        <Style Selector="arc|Button.speed">
+            <Setter Property="Padding" Value="7,0" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="MinWidth" Value="0" />
         </Style>
-
+        <Style Selector="arc|Button.speed:pointerover">
+            <Setter Property="Background" Value="#1FFFFFFF" />
+        </Style>
     </UserControl.Styles>
 
-    <Grid x:Name="Root" Background="Transparent" PointerMoved="OnRootPointerMoved">
+    <Grid
+        x:Name="Root"
+        Background="#000000"
+        PointerMoved="OnRootPointerMoved">
 
-        <!-- 视频本体 -->
+        <!-- 视频本体：舞台保持黑色，避免浅色主题下画面四周发白 -->
         <mpv:MpvView
             x:Name="Video"
             HorizontalAlignment="Stretch"
@@ -72,95 +79,144 @@
 
         <!-- 播放结束/错误提示 -->
         <Border
-            Background="#CC05050A"
-            CornerRadius="14"
+            Background="{arc:ArcDesignTokenResource SurfaceRaised}"
+            BorderBrush="{arc:ArcDesignTokenResource Border}"
+            BorderThickness="1"
+            CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}"
             HorizontalAlignment="Center"
             IsVisible="{Binding HasError}"
             Padding="24,18"
             VerticalAlignment="Center">
-            <StackPanel Spacing="6">
-                <TextBlock
-                    FontSize="14"
-                    FontWeight="SemiBold"
-                    Foreground="#FF8A8A"
-                    Text="播放出错" />
+            <StackPanel Spacing="10" MaxWidth="440">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <arc:ArcGlyph
+                        Data="{x:Static arc:ArcIcons.TriangleAlert}"
+                        Foreground="{arc:ArcDesignTokenResource Danger}"
+                        Size="16"
+                        StrokeThickness="1.6" />
+                    <TextBlock
+                        FontSize="14"
+                        FontWeight="SemiBold"
+                        Foreground="{arc:ArcDesignTokenResource Foreground}"
+                        Text="播放出错" />
+                </StackPanel>
                 <TextBlock
                     FontSize="12"
-                    Foreground="#C9C7D6"
-                    MaxWidth="420"
+                    Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                     Text="{Binding ErrorMessage}"
                     TextWrapping="Wrap" />
+                <arc:Button
+                    Command="{Binding PlayPauseCommand}"
+                    Content="重试"
+                    HorizontalAlignment="Left"
+                    Size="Small"
+                    Variant="Secondary" />
             </StackPanel>
         </Border>
 
-        <!-- 控制层：中央提示 + 底部控制条，自动隐藏 -->
+        <!-- 控制层：顶部信息 + 中央提示 + 底部控制条，自动隐藏 -->
         <Grid
             x:Name="Controls"
             IsHitTestVisible="True"
             Opacity="1"
-            RowDefinitions="*,Auto">
+            RowDefinitions="Auto,*,Auto">
             <Grid.Transitions>
                 <Transitions>
                     <DoubleTransition Duration="0:0:0.22" Property="Opacity" />
                 </Transitions>
             </Grid.Transitions>
 
-            <!-- 中央：暂停时的大播放键 -->
-            <Panel
-                Grid.Row="0"
-                IsVisible="{Binding ShowBigPlay}">
-                <Button
-                    x:Name="BigPlay"
-                    Background="#7C5CFF"
-                    BorderBrush="#40FFFFFF"
-                    BorderThickness="1"
-                    Click="OnBigPlayClick"
-                    CornerRadius="44"
-                    Cursor="Hand"
-                    Height="88"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Width="88">
-                    <Path
-                        Width="26"
-                        Height="32"
-                        Data="M0,0 L0,32 L26,16 Z"
-                        Fill="#FFFFFF"
-                        HorizontalAlignment="Center"
-                        Stretch="None"
-                        VerticalAlignment="Center" />
-                </Button>
-            </Panel>
-
-            <!-- 缓冲提示：拖动进度条 / 网络等数据时出现 -->
-            <Border
-                Grid.Row="0"
-                Background="#B805050A"
-                BorderBrush="#26FFFFFF"
-                BorderThickness="1"
-                CornerRadius="999"
-                HorizontalAlignment="Center"
-                IsVisible="{Binding IsBuffering}"
-                Padding="13,8,16,8"
-                VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="9">
-                    <!--  用 Arc 自带的不确定进度环，旋转由控件内部驱动  -->
-                    <arc:ProgressRing
-                        Height="16"
-                        IsIndeterminate="True"
-                        Thickness="2"
-                        VerticalAlignment="Center"
-                        Width="16" />
-                    <TextBlock
-                        FontSize="12"
-                        Foreground="#EDEBF7"
-                        Text="正在缓冲…"
+            <!-- 顶部：片名 / 当前集 / 来源 -->
+            <Border Grid.Row="0" Padding="20,14">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                        <GradientStop Color="#B3000000" Offset="0" />
+                        <GradientStop Color="#00000000" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <StackPanel Spacing="2">
+                        <TextBlock
+                            FontSize="14"
+                            FontWeight="SemiBold"
+                            Foreground="#F4F2FF"
+                            Text="{Binding Title}"
+                            TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock
+                                FontSize="11"
+                                Foreground="#B9B6CA"
+                                IsVisible="{Binding HasEpisodeLabel}"
+                                Text="{Binding EpisodeLabel}" />
+                            <TextBlock
+                                FontSize="11"
+                                Foreground="#8E8BA3"
+                                Text="{Binding SourceLabel}"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </StackPanel>
+                    <arc:Badge
+                        Content="{Binding QueueText}"
+                        IsVisible="{Binding HasQueue}"
+                        Size="Small"
+                        Tone="Info"
                         VerticalAlignment="Center" />
                 </StackPanel>
             </Border>
 
+            <!-- 中央：暂停时的大播放键 / 缓冲提示 -->
+            <Panel Grid.Row="1">
+                <arc:Button
+                    x:Name="BigPlay"
+                    Background="{arc:ArcDesignTokenResource Accent}"
+                    BorderBrush="{arc:ArcDesignTokenResource AccentStrong}"
+                    BorderThickness="1"
+                    Click="OnBigPlayClick"
+                    CornerRadius="44"
+                    Height="88"
+                    HorizontalAlignment="Center"
+                    IsVisible="{Binding ShowBigPlay}"
+                    MinHeight="0"
+                    Padding="0"
+                    VerticalAlignment="Center"
+                    Width="88">
+                    <arc:ArcGlyph
+                        Data="{x:Static arc:ArcIcons.Play}"
+                        Foreground="{arc:ArcDesignTokenResource AccentForeground}"
+                        Size="30"
+                        StrokeThickness="2" />
+                </arc:Button>
+
+                <Border
+                    Background="{arc:ArcDesignTokenResource SurfaceRaised}"
+                    BorderBrush="{arc:ArcDesignTokenResource Border}"
+                    BorderThickness="1"
+                    CornerRadius="999"
+                    HorizontalAlignment="Center"
+                    IsVisible="{Binding IsBuffering}"
+                    Padding="13,8,16,8"
+                    VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="9">
+                        <arc:ProgressRing
+                            Height="16"
+                            IsIndeterminate="True"
+                            Thickness="2"
+                            VerticalAlignment="Center"
+                            Width="16" />
+                        <TextBlock
+                            FontSize="12"
+                            Foreground="{arc:ArcDesignTokenResource Foreground}"
+                            Text="正在缓冲…"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Panel>
+
             <!-- 底部控制条 -->
-            <Border Grid.Row="1" Padding="24,16,24,18">
+            <Border
+                x:Name="ControlBar"
+                Grid.Row="2"
+                Padding="24,16,24,18">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
                         <GradientStop Color="#00000000" Offset="0" />
@@ -196,7 +252,7 @@
                                 <Border
                                     x:Name="SeekFill"
                                     Height="4"
-                                    Background="#8B7BFF"
+                                    Background="{arc:ArcDesignTokenResource AccentStrong}"
                                     CornerRadius="2"
                                     HorizontalAlignment="Left"
                                     Width="0" />
@@ -230,67 +286,88 @@
                             Spacing="2"
                             VerticalAlignment="Center">
 
-                            <Button
+                            <arc:Button
                                 Classes="icon"
-                                Click="OnPlayPauseClick"
+                                Command="{Binding PlayPreviousCommand}"
+                                IsEnabled="{Binding HasPrevious}"
+                                ToolTip.Tip="上一集">
+                                <arc:ArcGlyph
+                                    Data="{x:Static arc:ArcIcons.ChevronLeft}"
+                                    Size="18"
+                                    StrokeThickness="1.8" />
+                            </arc:Button>
+
+                            <arc:Button
+                                Classes="icon"
+                                Command="{Binding PlayPauseCommand}"
                                 ToolTip.Tip="播放 / 暂停 (空格)">
                                 <Panel Width="18" Height="18">
-                                    <Path
-                                        Data="M1,0 L1,18 L16,9 Z"
-                                        Fill="#F2F0FA"
-                                        IsVisible="{Binding IsPaused}" />
-                                    <Path
-                                        Data="M1,0 H7 V18 H1 Z M11,0 H17 V18 H11 Z"
-                                        Fill="#F2F0FA"
-                                        IsVisible="{Binding !IsPaused}" />
+                                    <arc:ArcGlyph
+                                        Data="{x:Static arc:ArcIcons.Play}"
+                                        IsVisible="{Binding IsPaused}"
+                                        Size="18"
+                                        StrokeThickness="1.8" />
+                                    <arc:ArcGlyph
+                                        Data="{x:Static arc:ArcIcons.Pause}"
+                                        IsVisible="{Binding !IsPaused}"
+                                        Size="18"
+                                        StrokeThickness="1.8" />
                                 </Panel>
-                            </Button>
+                            </arc:Button>
 
-                            <Button
+                            <arc:Button
+                                Classes="icon"
+                                Command="{Binding PlayNextCommand}"
+                                IsEnabled="{Binding HasNext}"
+                                ToolTip.Tip="下一集">
+                                <arc:ArcGlyph
+                                    Data="{x:Static arc:ArcIcons.ChevronRight}"
+                                    Size="18"
+                                    StrokeThickness="1.8" />
+                            </arc:Button>
+
+                            <arc:Button
                                 Classes="plain"
-                                Click="OnBackwardClick"
+                                Command="{Binding BackwardCommand}"
                                 ToolTip.Tip="后退 10 秒 (←)">
                                 <TextBlock
                                     FontSize="11.5"
                                     Foreground="#CFCCDD"
                                     Text="-10s" />
-                            </Button>
+                            </arc:Button>
 
-                            <Button
+                            <arc:Button
                                 Classes="plain"
-                                Click="OnForwardClick"
+                                Command="{Binding ForwardCommand}"
                                 ToolTip.Tip="快进 10 秒 (→)">
                                 <TextBlock
                                     FontSize="11.5"
                                     Foreground="#CFCCDD"
                                     Text="+10s" />
-                            </Button>
+                            </arc:Button>
 
                             <StackPanel
                                 Margin="10,0,0,0"
                                 Orientation="Horizontal"
                                 Spacing="4"
                                 VerticalAlignment="Center">
-                                <Button
+                                <arc:Button
                                     Classes="icon"
-                                    Click="OnMuteClick"
+                                    Command="{Binding ToggleMuteCommand}"
                                     ToolTip.Tip="静音 (M)">
                                     <Panel Width="18" Height="18">
-                                        <Path
-                                            Data="M1,6 H5 L10,2 V16 L5,12 H1 Z"
-                                            Fill="#F2F0FA" />
-                                        <Path
-                                            Data="M12,5 Q15,9 12,13"
+                                        <arc:ArcGlyph
+                                            Data="{x:Static arc:ArcIcons.Volume2}"
                                             IsVisible="{Binding !IsMuted}"
-                                            Stroke="#F2F0FA"
-                                            StrokeThickness="1.4" />
-                                        <Path
-                                            Data="M12,5 L17,13 M17,5 L12,13"
+                                            Size="18"
+                                            StrokeThickness="1.6" />
+                                        <arc:ArcGlyph
+                                            Data="{x:Static arc:ArcIcons.X}"
                                             IsVisible="{Binding IsMuted}"
-                                            Stroke="#FF7A7A"
-                                            StrokeThickness="1.4" />
+                                            Size="18"
+                                            StrokeThickness="1.8" />
                                     </Panel>
-                                </Button>
+                                </arc:Button>
 
                                 <Border
                                     x:Name="VolumeTrack"
@@ -307,7 +384,7 @@
                                         <Border
                                             x:Name="VolumeFill"
                                             Height="3"
-                                            Background="#8B7BFF"
+                                            Background="{arc:ArcDesignTokenResource AccentStrong}"
                                             CornerRadius="1.5"
                                             HorizontalAlignment="Left"
                                             Width="86" />
@@ -319,51 +396,72 @@
                         <StackPanel
                             Grid.Column="2"
                             Orientation="Horizontal"
-                            Spacing="2"
+                            Spacing="4"
                             VerticalAlignment="Center">
 
-                            <Button
-                                Classes="plain"
-                                ToolTip.Tip="播放速度">
-                                <Button.Flyout>
-                                    <MenuFlyout Placement="TopEdgeAlignedRight">
-                                        <MenuItem Click="OnSpeedClick" Header="0.75x" Tag="0.75" />
-                                        <MenuItem Click="OnSpeedClick" Header="1x" Tag="1" />
-                                        <MenuItem Click="OnSpeedClick" Header="1.25x" Tag="1.25" />
-                                        <MenuItem Click="OnSpeedClick" Header="1.5x" Tag="1.5" />
-                                        <MenuItem Click="OnSpeedClick" Header="2x" Tag="2" />
-                                    </MenuFlyout>
-                                </Button.Flyout>
-                                <TextBlock
-                                    FontSize="11.5"
-                                    Foreground="#CFCCDD"
-                                    Text="{Binding SpeedText}" />
-                            </Button>
+                            <arc:DropdownMenu
+                                x:Name="SpeedMenu"
+                                Alignment="End"
+                                ItemClicked="OnSpeedItemClicked"
+                                Opened="OnSpeedMenuOpened"
+                                Side="Top">
+                                <arc:DropdownMenu.Trigger>
+                                    <arc:Button
+                                        Classes="plain speed"
+                                        ToolTip.Tip="播放速度">
+                                        <StackPanel Orientation="Horizontal" Spacing="2">
+                                            <TextBlock
+                                                FontSize="12"
+                                                Foreground="#D9D7E6"
+                                                Text="{Binding SpeedText}"
+                                                VerticalAlignment="Center" />
+                                            <arc:ArcGlyph
+                                                Data="{x:Static arc:ArcIcons.ChevronDown}"
+                                                Foreground="#8E8BA3"
+                                                Size="12"
+                                                StrokeThickness="1.6"
+                                                VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </arc:Button>
+                                </arc:DropdownMenu.Trigger>
+                                <arc:MenuEntry Header="0.5x" ToggleType="Radio" />
+                                <arc:MenuEntry Header="0.75x" ToggleType="Radio" />
+                                <arc:MenuEntry Header="1x" ToggleType="Radio" />
+                                <arc:MenuEntry Header="1.25x" ToggleType="Radio" />
+                                <arc:MenuEntry Header="1.5x" ToggleType="Radio" />
+                                <arc:MenuEntry Header="2x" ToggleType="Radio" />
+                                <arc:MenuEntry Header="3x" ToggleType="Radio" />
+                            </arc:DropdownMenu>
 
-                            <Button
+                            <arc:Button
                                 Classes="icon"
                                 Click="OnFullscreenClick"
                                 ToolTip.Tip="全屏 (F / 双击画面)">
-                                <Path
-                                    Width="18"
-                                    Height="18"
-                                    Data="M0,6 V0 H6 M12,0 H18 V6 M18,12 V18 H12 M6,18 H0 V12"
-                                    Stretch="None"
-                                    Stroke="#F2F0FA"
-                                    StrokeThickness="1.5" />
-                            </Button>
+                                <arc:ArcGlyph
+                                    Data="{x:Static arc:ArcIcons.Maximize2}"
+                                    Size="17"
+                                    StrokeThickness="1.6" />
+                            </arc:Button>
 
-                            <Button
+                            <arc:Button
                                 Classes="icon"
-                                Click="OnStopClick"
+                                Command="{Binding StopCommand}"
                                 ToolTip.Tip="停止">
-                                <Path
-                                    Width="14"
-                                    Height="14"
-                                    Data="M0,0 H14 V14 H0 Z"
-                                    Stretch="None"
-                                    Fill="#F2F0FA" />
-                            </Button>
+                                <arc:ArcGlyph
+                                    Data="{x:Static arc:ArcIcons.Square}"
+                                    Size="14"
+                                    StrokeThickness="1.6" />
+                            </arc:Button>
+
+                            <arc:Button
+                                Classes="close"
+                                Click="OnCloseClick"
+                                ToolTip.Tip="关闭播放器 (Esc)">
+                                <arc:ArcGlyph
+                                    Data="{x:Static arc:ArcIcons.X}"
+                                    Size="17"
+                                    StrokeThickness="1.8" />
+                            </arc:Button>
                         </StackPanel>
                     </Grid>
                 </StackPanel>
@@ -377,79 +475,77 @@
             IsVisible="False"
             PointerPressed="OnShortcutPanelPressed">
             <Border
-                Width="520"
-                Padding="28,24"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Background="#F2151420"
-                BorderBrush="#2EFFFFFF"
+                Background="{arc:ArcDesignTokenResource SurfaceRaised}"
+                BorderBrush="{arc:ArcDesignTokenResource Border}"
                 BorderThickness="1"
-                CornerRadius="16">
+                CornerRadius="{arc:ArcDesignTokenResource RadiusPanel}"
+                HorizontalAlignment="Center"
+                Padding="28,24"
+                VerticalAlignment="Center"
+                Width="520">
                 <StackPanel Spacing="16">
-
                     <StackPanel Spacing="4">
                         <TextBlock
                             FontSize="15"
                             FontWeight="SemiBold"
-                            Foreground="#F4F2FF"
+                            Foreground="{arc:ArcDesignTokenResource Foreground}"
                             Text="键盘快捷键" />
                         <TextBlock
                             FontSize="11"
-                            Foreground="#8E8BA3"
+                            Foreground="{arc:ArcDesignTokenResource TextMuted}"
                             Text="按 F1 或 ? 可随时打开 / 关闭本提示" />
                     </StackPanel>
 
                     <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
-
-                        <Border Grid.Row="0" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
-                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="空格" />
+                        <Border Grid.Row="0" Grid.Column="0" Background="{arc:ArcDesignTokenResource SurfaceMuted}" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="{arc:ArcDesignTokenResource Foreground}" Text="空格" />
                         </Border>
-                        <TextBlock Grid.Row="0" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="播放 / 暂停" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Foreground="{arc:ArcDesignTokenResource TextSecondary}" FontSize="12" Text="播放 / 暂停" VerticalAlignment="Center" />
 
-                        <Border Grid.Row="1" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
-                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="← / →" />
+                        <Border Grid.Row="1" Grid.Column="0" Background="{arc:ArcDesignTokenResource SurfaceMuted}" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="{arc:ArcDesignTokenResource Foreground}" Text="← / →" />
                         </Border>
-                        <TextBlock Grid.Row="1" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="后退 / 快进 10 秒" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Foreground="{arc:ArcDesignTokenResource TextSecondary}" FontSize="12" Text="后退 / 快进 10 秒" VerticalAlignment="Center" />
 
-                        <Border Grid.Row="2" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
-                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="↑ / ↓" />
+                        <Border Grid.Row="2" Grid.Column="0" Background="{arc:ArcDesignTokenResource SurfaceMuted}" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="{arc:ArcDesignTokenResource Foreground}" Text="↑ / ↓" />
                         </Border>
-                        <TextBlock Grid.Row="2" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="音量 +5 / -5" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Foreground="{arc:ArcDesignTokenResource TextSecondary}" FontSize="12" Text="音量 +5 / -5" VerticalAlignment="Center" />
 
-                        <Border Grid.Row="3" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
-                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="M" />
+                        <Border Grid.Row="3" Grid.Column="0" Background="{arc:ArcDesignTokenResource SurfaceMuted}" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="{arc:ArcDesignTokenResource Foreground}" Text="M" />
                         </Border>
-                        <TextBlock Grid.Row="3" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="静音切换" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Foreground="{arc:ArcDesignTokenResource TextSecondary}" FontSize="12" Text="静音切换" VerticalAlignment="Center" />
 
-                        <Border Grid.Row="4" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
-                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="F" />
+                        <Border Grid.Row="4" Grid.Column="0" Background="{arc:ArcDesignTokenResource SurfaceMuted}" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="{arc:ArcDesignTokenResource Foreground}" Text="N / P" />
                         </Border>
-                        <TextBlock Grid.Row="4" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="切换全屏" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Foreground="{arc:ArcDesignTokenResource TextSecondary}" FontSize="12" Text="下一集 / 上一集" VerticalAlignment="Center" />
 
-                        <Border Grid.Row="5" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
-                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="Esc" />
+                        <Border Grid.Row="5" Grid.Column="0" Background="{arc:ArcDesignTokenResource SurfaceMuted}" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="{arc:ArcDesignTokenResource Foreground}" Text="F" />
                         </Border>
-                        <TextBlock Grid.Row="5" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="退出全屏；非全屏时关闭播放器" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="5" Grid.Column="1" Foreground="{arc:ArcDesignTokenResource TextSecondary}" FontSize="12" Text="切换全屏" VerticalAlignment="Center" />
 
-                        <Border Grid.Row="6" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
-                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="F1 / ?" />
+                        <Border Grid.Row="6" Grid.Column="0" Background="{arc:ArcDesignTokenResource SurfaceMuted}" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="{arc:ArcDesignTokenResource Foreground}" Text="Esc" />
                         </Border>
-                        <TextBlock Grid.Row="6" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="显示 / 隐藏这份快捷键提示" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="6" Grid.Column="1" Foreground="{arc:ArcDesignTokenResource TextSecondary}" FontSize="12" Text="退出全屏；非全屏时关闭播放器" VerticalAlignment="Center" />
 
-                        <Border Grid.Row="7" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
-                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="双击画面" />
+                        <Border Grid.Row="7" Grid.Column="0" Background="{arc:ArcDesignTokenResource SurfaceMuted}" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="{arc:ArcDesignTokenResource Foreground}" Text="F1 / ?" />
                         </Border>
-                        <TextBlock Grid.Row="7" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="切换全屏" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="7" Grid.Column="1" Foreground="{arc:ArcDesignTokenResource TextSecondary}" FontSize="12" Text="显示 / 隐藏这份快捷键提示" VerticalAlignment="Center" />
 
-                        <Border Grid.Row="8" Grid.Column="0" Background="#22FFFFFF" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
-                            <TextBlock FontSize="11.5" Foreground="#E7E4F7" Text="拖拽" />
+                        <Border Grid.Row="8" Grid.Column="0" Background="{arc:ArcDesignTokenResource SurfaceMuted}" CornerRadius="6" Padding="9,4" HorizontalAlignment="Left">
+                            <TextBlock FontSize="11.5" Foreground="{arc:ArcDesignTokenResource Foreground}" Text="双击画面" />
                         </Border>
-                        <TextBlock Grid.Row="8" Grid.Column="1" Foreground="#C9C6DA" FontSize="12" Text="拖动进度条跳转、拖动音量条调音量；拖动标题栏移动窗口、边缘缩放窗口" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <TextBlock Grid.Row="8" Grid.Column="1" Foreground="{arc:ArcDesignTokenResource TextSecondary}" FontSize="12" Text="切换全屏" VerticalAlignment="Center" />
                     </Grid>
 
                     <TextBlock
                         FontSize="11"
-                        Foreground="#8E8BA3"
+                        Foreground="{arc:ArcDesignTokenResource TextMuted}"
                         Text="点击空白处关闭提示"
                         TextAlignment="Right" />
                 </StackPanel>

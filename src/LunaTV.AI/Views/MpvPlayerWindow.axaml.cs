@@ -19,6 +19,9 @@ public partial class MpvPlayerWindow : TKCode.Arc.ArcWindow
 
     public MpvPlayerWindow()
     {
+        // 播放器固定深色：在窗口自己的资源里覆盖 Arc 令牌，主界面切浅色时这里不受影响。
+        Theming.LunaPalette.ApplyPlayerDark(Resources);
+
         InitializeComponent();
 
         _model = new MpvPlayerWindowModel();
@@ -45,8 +48,10 @@ public partial class MpvPlayerWindow : TKCode.Arc.ArcWindow
             IsTitleBarVisible = WindowState != WindowState.FullScreen;
     }
 
-    /// <summary>对外入口：打开一个片源。</summary>
-    public void Play(Movie movie, double startSeconds, IPlaybackSink? sink)
+    /// <summary>对外入口：打开一个片源，可带剧集队列。</summary>
+    public void Play(
+        Movie movie, double startSeconds, IPlaybackSink? sink,
+        PlaybackQueue? queue = null, bool autoNext = true)
     {
         var original = movie.PlayUrl?.Trim() ?? string.Empty;
 
@@ -56,7 +61,9 @@ public partial class MpvPlayerWindow : TKCode.Arc.ArcWindow
             string.IsNullOrWhiteSpace(movie.Source) ? "Luna 播放器" : movie.Source,
             movie.Id,
             startSeconds,
-            sink);
+            sink,
+            queue,
+            autoNext);
     }
 
     public MpvPlayerWindowModel Model => _model;

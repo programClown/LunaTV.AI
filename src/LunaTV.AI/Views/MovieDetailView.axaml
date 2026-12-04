@@ -9,6 +9,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:layout="clr-namespace:Avalonia.Layout;assembly=Avalonia.Controls.ItemsRepeater"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:LunaTV.AI.Models"
     xmlns:vm="clr-namespace:LunaTV.AI.ViewModels"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -24,9 +25,9 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="arc|Button.episode.selected">
-            <Setter Property="Background" Value="{DynamicResource LunaAccentSoft}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource LunaAccent}" />
-            <Setter Property="Foreground" Value="{DynamicResource LunaText}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource AccentSubtle}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
+            <Setter Property="Foreground" Value="{arc:ArcDesignTokenResource Foreground}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
     </UserControl.Styles>
@@ -51,7 +52,7 @@
             <TextBlock
                 FontSize="13"
                 FontWeight="SemiBold"
-                Foreground="{DynamicResource LunaText}"
+                Foreground="{arc:ArcDesignTokenResource Foreground}"
                 Grid.Column="1"
                 Text="{Binding SelectedMovie.Title}"
                 TextTrimming="CharacterEllipsis"
@@ -107,7 +108,7 @@
                                 <TextBlock Classes="hint" Text="年份" />
                                 <TextBlock
                                     FontSize="11.5"
-                                    Foreground="{DynamicResource LunaTextDim}"
+                                    Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                                     Grid.Column="1"
                                     HorizontalAlignment="Right"
                                     Text="{Binding SelectedMovie.Year}" />
@@ -116,7 +117,7 @@
                                 <TextBlock Classes="hint" Text="类型" />
                                 <TextBlock
                                     FontSize="11.5"
-                                    Foreground="{DynamicResource LunaTextDim}"
+                                    Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                                     Grid.Column="1"
                                     HorizontalAlignment="Right"
                                     Text="{Binding SelectedMovie.Genre}"
@@ -126,7 +127,7 @@
                                 <TextBlock Classes="hint" Text="地区" />
                                 <TextBlock
                                     FontSize="11.5"
-                                    Foreground="{DynamicResource LunaTextDim}"
+                                    Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                                     Grid.Column="1"
                                     HorizontalAlignment="Right"
                                     Text="{Binding SelectedMovie.Area}"
@@ -136,7 +137,7 @@
                                 <TextBlock Classes="hint" Text="导演" />
                                 <TextBlock
                                     FontSize="11.5"
-                                    Foreground="{DynamicResource LunaTextDim}"
+                                    Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                                     Grid.Column="1"
                                     HorizontalAlignment="Right"
                                     Text="{Binding SelectedMovie.Director}"
@@ -146,7 +147,7 @@
                                 <TextBlock Classes="hint" Text="演员" />
                                 <TextBlock
                                     FontSize="11.5"
-                                    Foreground="{DynamicResource LunaTextDim}"
+                                    Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                                     Grid.Column="1"
                                     HorizontalAlignment="Right"
                                     Text="{Binding SelectedMovie.Actors}"
@@ -156,7 +157,7 @@
                                 <TextBlock Classes="hint" Text="片源" />
                                 <TextBlock
                                     FontSize="11.5"
-                                    Foreground="{DynamicResource LunaAccent}"
+                                    Foreground="{arc:ArcDesignTokenResource Accent}"
                                     Grid.Column="1"
                                     HorizontalAlignment="Right"
                                     Text="{Binding SelectedMovie.Source}"
@@ -172,15 +173,51 @@
                     HorizontalAlignment="Stretch"
                     Spacing="12">
                     <StackPanel Spacing="5">
-                        <TextBlock
-                            FontSize="20"
-                            FontWeight="Bold"
-                            Foreground="{DynamicResource LunaText}"
-                            Text="{Binding SelectedMovie.Title}"
-                            TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock
+                                FontSize="20"
+                                FontWeight="Bold"
+                                Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                Text="{Binding SelectedMovie.Title}"
+                                TextWrapping="Wrap" />
+                            <arc:Badge
+                                Content="🔞 成人"
+                                IsVisible="{Binding SelectedMovie.IsAdult}"
+                                Size="Small"
+                                Tone="Danger"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
                         <TextBlock
                             Classes="hint"
                             Text="{Binding SelectedMovie.Caption}" />
+                    </StackPanel>
+
+                    <!--  同名多源：原地换源，保留当前集数位置  -->
+                    <StackPanel IsVisible="{Binding SelectedMovie.HasAlternatives}" Spacing="6">
+                        <TextBlock Classes="section" Text="换源" />
+                        <ItemsRepeater ItemsSource="{Binding SelectedMovie.Alternatives}">
+                            <ItemsRepeater.Layout>
+                                <layout:UniformGridLayout
+                                    ItemsStretch="Fill"
+                                    MinColumnSpacing="8"
+                                    MinItemHeight="32"
+                                    MinItemWidth="86"
+                                    MinRowSpacing="8"
+                                    Orientation="Horizontal" />
+                            </ItemsRepeater.Layout>
+                            <ItemsRepeater.ItemTemplate>
+                                <DataTemplate x:DataType="models:MovieSourceOption">
+                                    <arc:Button
+                                        Classes="episode"
+                                        Classes.selected="{Binding IsSelected}"
+                                        Content="{Binding Label}"
+                                        PointerPressed="OnSourceSelected"
+                                        Tag="{Binding}"
+                                        ToolTip.Tip="{Binding Label}"
+                                        Variant="Secondary" />
+                                </DataTemplate>
+                            </ItemsRepeater.ItemTemplate>
+                        </ItemsRepeater>
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Spacing="10">
@@ -223,17 +260,27 @@
                             VerticalAlignment="Center" />
                     </StackPanel>
 
-                    <TextBlock
-                        Classes="hint"
-                        IsVisible="{Binding SelectedMovie, Converter={x:Static ObjectConverters.IsNotNull}}"
-                        Text="{Binding DetailStatus}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <arc:ProgressRing
+                            Height="14"
+                            IsIndeterminate="True"
+                            IsVisible="{Binding IsDetailLoading}"
+                            Thickness="2"
+                            VerticalAlignment="Center"
+                            Width="14" />
+                        <TextBlock
+                            Classes="hint"
+                            IsVisible="{Binding SelectedMovie, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Text="{Binding DetailStatus}"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
 
                     <Border Classes="luna-panel" Padding="16,14">
                         <StackPanel Spacing="8">
                             <TextBlock Classes="section" Text="剧情简介" />
                             <TextBlock
                                 FontSize="12"
-                                Foreground="{DynamicResource LunaTextDim}"
+                                Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                                 LineHeight="19"
                                 Text="{Binding SelectedMovie.Description}"
                                 TextWrapping="Wrap" />

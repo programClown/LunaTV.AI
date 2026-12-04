@@ -20,7 +20,8 @@ public sealed class CinemaSearchService
         string keyword,
         CinemaSearchOptions options,
         CancellationToken ct = default,
-        Func<IReadOnlyList<CinemaItem>, Task>? onPartial = null)
+        Func<IReadOnlyList<CinemaItem>, Task>? onPartial = null,
+        Action<string, bool, TimeSpan?>? onSourceResult = null)
     {
         var started = Stopwatch.GetTimestamp();
         var trimmedKeyword = keyword?.Trim() ?? string.Empty;
@@ -30,7 +31,8 @@ public sealed class CinemaSearchService
             .Where(s => s.IsUsable && (options.AdultOnly ? s.IsAdult : (options.AllowAdult || !s.IsAdult)))
             .ToList();
 
-        if (options.SourceKeys is { Count: > 0 } keys)
+        // 显式给了一组源（首屏快源 / 手动限定）就严格按这组来；空集合表示没有可搜的源。
+        if (options.SourceKeys is { } keys)
             targets = targets.Where(s => keys.Any(k => k.Equals(s.Key, StringComparison.OrdinalIgnoreCase))).ToList();
 
         if (targets.Count == 0)
@@ -38,7 +40,7 @@ public sealed class CinemaSearchService
 
         var gate = new SemaphoreSlim(Math.Max(1, options.MaxConcurrency));
         var tasks = targets
-            .Select(source => SearchSourceAsync(source, trimmedKeyword, options, gate, ct, onPartial))
+            .Select(source => SearchSourceAsync(source, trimmedKeyword, options, gate, ct, onPartial, onSourceResult))
             .ToList();
 
         var results = await Task.WhenAll(tasks).ConfigureAwait(false);
@@ -72,9 +74,11 @@ public sealed class CinemaSearchService
         CinemaSearchOptions options,
         SemaphoreSlim gate,
         CancellationToken ct,
-        Func<IReadOnlyList<CinemaItem>, Task>? onPartial)
+        Func<IReadOnlyList<CinemaItem>, Task>? onPartial,
+        Action<string, bool, TimeSpan?>? onSourceResult)
     {
         await gate.WaitAsync(ct).ConfigureAwait(false);
+        var started = Stopwatch.GetTimestamp();
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -104,10 +108,12 @@ public sealed class CinemaSearchService
                 if (ready.Count > 0) await onPartial(ready).ConfigureAwait(false);
             }
 
+            onSourceResult?.Invoke(source.Key, true, Stopwatch.GetElapsedTime(started));
             return Success(source, items);
         }
         catch (Exception ex)
         {
+            onSourceResult?.Invoke(source.Key, false, Stopwatch.GetElapsedTime(started));
             return Failure(source, Describe(ex, ct));
         }
         finally

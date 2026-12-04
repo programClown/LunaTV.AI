@@ -6,8 +6,9 @@ namespace LunaTV.AI.Services;
 
 public interface IPlayerService
 {
-    /// <summary>把片源交给播放器；startSeconds 用于续播。</summary>
-    Task<PlayResult> PlayAsync(Movie movie, AppConfig config, double startSeconds = 0);
+    /// <summary>把片源交给播放器；startSeconds 用于续播，queue 用于自动连播。</summary>
+    Task<PlayResult> PlayAsync(
+        Movie movie, AppConfig config, double startSeconds = 0, PlaybackQueue? queue = null);
 
     /// <summary>当前播放方式的说明文案。</summary>
     string Describe(AppConfig config);
@@ -23,7 +24,8 @@ public sealed class BrowserPlayerService : IPlayerService
 {
     public string Describe(AppConfig config) => "默认浏览器";
 
-    public Task<PlayResult> PlayAsync(Movie movie, AppConfig config, double startSeconds = 0)
+    public Task<PlayResult> PlayAsync(
+        Movie movie, AppConfig config, double startSeconds = 0, PlaybackQueue? queue = null)
     {
         var url = movie.PlayUrl?.Trim() ?? string.Empty;
         if (url.Length == 0)
@@ -57,8 +59,9 @@ public sealed class PlayerRouter : IPlayerService
     public string Describe(AppConfig config) =>
         config.OpenInBrowser ? _browser.Describe(config) : _embedded.Describe(config);
 
-    public Task<PlayResult> PlayAsync(Movie movie, AppConfig config, double startSeconds = 0) =>
+    public Task<PlayResult> PlayAsync(
+        Movie movie, AppConfig config, double startSeconds = 0, PlaybackQueue? queue = null) =>
         config.OpenInBrowser
-            ? _browser.PlayAsync(movie, config, startSeconds)
-            : _embedded.PlayAsync(movie, config, startSeconds);
+            ? _browser.PlayAsync(movie, config, startSeconds, queue)
+            : _embedded.PlayAsync(movie, config, startSeconds, queue);
 }

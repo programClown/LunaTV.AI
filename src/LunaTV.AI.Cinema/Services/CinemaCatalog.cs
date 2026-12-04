@@ -21,10 +21,10 @@ public sealed class CinemaCatalog
     /// <summary>开箱可用的源，都实测返回标准 CMS JSON。</summary>
     public static IReadOnlyList<CinemaSource> Builtin() =>
     [
-        Source("iqiyizyapi.com", "爱奇艺资源", "https://iqiyizyapi.com/api.php/provide/vod"),
-        Source("ffzyapi.com", "非凡资源", "https://api.ffzyapi.com/api.php/provide/vod"),
-        Source("zuidapi.com", "最大资源", "https://api.zuidapi.com/api.php/provide/vod"),
-        Source("maoyanapi.top", "猫眼资源", "https://api.maoyanapi.top/api.php/provide/vod")
+        Source("爱奇艺资源", "https://iqiyizyapi.com/api.php/provide/vod"),
+        Source("非凡资源", "https://api.ffzyapi.com/api.php/provide/vod"),
+        Source("最大资源", "https://api.zuidapi.com/api.php/provide/vod"),
+        Source("猫眼资源", "https://api.maoyanapi.top/api.php/provide/vod")
     ];
 
     /// <summary>
@@ -54,7 +54,9 @@ public sealed class CinemaCatalog
             if (string.IsNullOrWhiteSpace(api)) continue;
             if (!api.StartsWith("http", StringComparison.OrdinalIgnoreCase)) continue;
 
-            var isAdult = AdultContent.IsAdultSourceName(name);
+            var isAdult = ReadBool(entry.Value, "isAdult")
+                          ?? ReadBool(entry.Value, "adult")
+                          ?? AdultContent.IsAdultSourceName(name);
             if (isAdult && !includeAdult) continue;
 
             sources.Add(new CinemaSource
@@ -101,9 +103,9 @@ public sealed class CinemaCatalog
         return merged.Values.OrderByDescending(s => s.Enabled).ThenBy(s => s.Name).ToList();
     }
 
-    private static CinemaSource Source(string key, string name, string api) => new()
+    private static CinemaSource Source(string name, string api) => new()
     {
-        Key = key,
+        Key = CinemaSource.KeyFor(api),
         Name = name,
         ApiUrl = api
     };
@@ -119,5 +121,16 @@ public sealed class CinemaCatalog
     private static string? ReadString(JsonElement node, string name) =>
         node.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
+            : null;
+
+    private static bool? ReadBool(JsonElement node, string name) =>
+        node.TryGetProperty(name, out var value)
+            ? value.ValueKind switch
+            {
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                JsonValueKind.String when bool.TryParse(value.GetString(), out var parsed) => parsed,
+                _ => null
+            }
             : null;
 }

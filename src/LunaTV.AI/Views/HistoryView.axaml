@@ -17,12 +17,12 @@
 
     <UserControl.Styles>
         <Style Selector="Border.history-row">
-            <Setter Property="Background" Value="{DynamicResource LunaCard}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource LunaBorder}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource Surface}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Border}" />
         </Style>
         <Style Selector="Border.history-row:pointerover">
-            <Setter Property="Background" Value="{DynamicResource LunaCardHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource LunaAccent}" />
+            <Setter Property="Background" Value="{arc:ArcDesignTokenResource SurfaceRaised}" />
+            <Setter Property="BorderBrush" Value="{arc:ArcDesignTokenResource Accent}" />
         </Style>
     </UserControl.Styles>
 
@@ -77,21 +77,32 @@
                                         Grid.Column="1"
                                         Spacing="3"
                                         VerticalAlignment="Center">
-                                        <TextBlock
-                                            FontSize="13"
-                                            FontWeight="SemiBold"
-                                            Foreground="{DynamicResource LunaText}"
-                                            Text="{Binding Title}"
-                                            TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock
+                                                FontSize="13"
+                                                FontWeight="SemiBold"
+                                                Foreground="{arc:ArcDesignTokenResource Foreground}"
+                                                Text="{Binding Title}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <arc:Badge
+                                                Content="🔞 成人"
+                                                IsVisible="{Binding IsAdult}"
+                                                Size="Small"
+                                                Tone="Danger" />
+                                        </StackPanel>
                                         <TextBlock
                                             FontSize="10.5"
-                                            Foreground="{DynamicResource LunaTextMuted}"
+                                            Foreground="{arc:ArcDesignTokenResource TextMuted}"
                                             Text="{Binding Subtitle}"
                                             TextTrimming="CharacterEllipsis" />
                                         <TextBlock
                                             FontSize="10"
-                                            Foreground="{DynamicResource LunaTextMuted}"
+                                            Foreground="{arc:ArcDesignTokenResource TextMuted}"
                                             Text="{Binding WatchedAt, Converter={x:Static conv:RelativeTimeConverter.Instance}}" />
+                                        <arc:Progress
+                                            IsValueVisible="False"
+                                            Maximum="100"
+                                            Value="{Binding ProgressPercent}" />
                                     </StackPanel>
 
                                     <StackPanel
@@ -128,8 +139,8 @@
         </Grid>
 
         <Border
-            Background="{DynamicResource LunaTint}"
-            BorderBrush="{DynamicResource LunaBorderSoft}"
+            Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+            BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
             BorderThickness="0,1,0,0"
             Grid.Row="2"
             IsVisible="{Binding HasHistory}"

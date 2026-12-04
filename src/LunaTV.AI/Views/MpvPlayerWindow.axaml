@@ -1,13 +1,14 @@
 ﻿<arc:ArcWindow
-    Background="#050508"
+    Background="{arc:ArcDesignTokenResource Background}"
     CanResize="True"
-    Height="720"
+    Height="680"
     Icon="avares://LunaTV.AI/Assets/lunatv.png"
     MinHeight="420"
     MinWidth="760"
     Title="{Binding Title}"
-    Width="1280"
+    Width="1180"
     WindowStartupLocation="CenterScreen"
+    RequestedThemeVariant="Dark"
     d:DesignHeight="620"
     d:DesignWidth="1000"
     mc:Ignorable="d"
@@ -22,19 +23,16 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <arc:ArcWindow.Styles>
-        <Style Selector="Button.baricon">
+        <Style Selector="arc|Button.baricon">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
             <Setter Property="Width" Value="28" />
             <Setter Property="Height" Value="26" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Cursor" Value="Hand" />
-        </Style>
-        <Style Selector="Button.baricon:pointerover">
-            <Setter Property="Background" Value="#26FFFFFF" />
         </Style>
     </arc:ArcWindow.Styles>
 
@@ -42,10 +40,10 @@
     <arc:ArcWindow.TitleBar>
         <arc:TitleBar
             x:Name="PlayerTitleBar"
-            Background="#050508"
-            BorderBrush="#1B1B26"
+            Background="{arc:ArcDesignTokenResource SurfaceMuted}"
+            BorderBrush="{arc:ArcDesignTokenResource BorderSubtle}"
             BorderThickness="0,0,0,1"
-            Foreground="#F4F2FF"
+            Foreground="{arc:ArcDesignTokenResource Foreground}"
             Height="46"
             Padding="12,0"
             ShowCloseButton="True"
@@ -69,45 +67,44 @@
 
                     <TextBlock
                         FontSize="10.5"
-                        Foreground="#8E8BA3"
+                        Foreground="{arc:ArcDesignTokenResource TextMuted}"
                         MaxWidth="280"
                         Text="{Binding SourceLabel}"
                         TextTrimming="CharacterEllipsis"
                         VerticalAlignment="Center" />
 
                     <Border
-                        Background="#1FFFFFFF"
+                        Background="{arc:ArcDesignTokenResource SurfaceRaised}"
                         CornerRadius="999"
                         Padding="10,4"
                         VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" Spacing="7">
-                            <Ellipse
-                                Width="6"
+                            <Border
+                                Background="{arc:ArcDesignTokenResource Success}"
+                                CornerRadius="3"
                                 Height="6"
-                                VerticalAlignment="Center">
-                                <Ellipse.Fill>
-                                    <SolidColorBrush Color="#34D399" />
-                                </Ellipse.Fill>
-                            </Ellipse>
+                                VerticalAlignment="Center"
+                                Width="6" />
                             <TextBlock
                                 FontSize="10.5"
-                                Foreground="#D7D5E4"
+                                Foreground="{arc:ArcDesignTokenResource TextSecondary}"
                                 Text="{Binding StateText}"
                                 VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
 
-                    <Button
+                    <arc:Button
                         x:Name="HelpButton"
                         Classes="baricon"
                         Click="OnShortcutsClick"
-                        ToolTip.Tip="快捷键 (F1 / ?)">
+                        ToolTip.Tip="快捷键 (F1 / ?)"
+                        Variant="Ghost">
                         <TextBlock
                             FontSize="13"
                             FontWeight="SemiBold"
-                            Foreground="#F2F0FA"
+                            Foreground="{arc:ArcDesignTokenResource Foreground}"
                             Text="?" />
-                    </Button>
+                    </arc:Button>
                 </StackPanel>
             </arc:TitleBar.RightContent>
         </arc:TitleBar>

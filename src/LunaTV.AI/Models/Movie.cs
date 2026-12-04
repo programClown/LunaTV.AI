@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace LunaTV.AI.Models;
@@ -30,6 +31,25 @@ public partial class Movie : ObservableObject
 
     /// <summary>是否成人内容，界面据此加标记并默认过滤。</summary>
     [ObservableProperty] private bool _isAdult;
+
+    /// <summary>同名影片在其它片源里的记录；第一项就是当前这条。</summary>
+    public ObservableCollection<MovieSourceOption> Alternatives { get; } = new();
+
+    public bool HasAlternatives => Alternatives.Count > 1;
+
+    /// <summary>卡片上显示的来源摘要：多源时直接告诉用户「有 3 个源可以换」。</summary>
+    public string SourceSummary => Alternatives.Count > 1 ? $"{Alternatives.Count} 个源" : Source;
+
+    /// <summary>加入一条同名来源；重复的源不重复添加。</summary>
+    public void AddAlternative(MovieSourceOption option)
+    {
+        if (Alternatives.Any(o => string.Equals(o.Key, option.Key, StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        Alternatives.Add(option);
+        OnPropertyChanged(nameof(HasAlternatives));
+        OnPropertyChanged(nameof(SourceSummary));
+    }
 
     /// <summary>副标题：年份 · 类型 · 备注。</summary>
     public string Caption
